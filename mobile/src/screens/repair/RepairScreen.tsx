@@ -68,7 +68,6 @@ export function RepairScreen() {
   const {
     repairs,
     products,
-    technicians,
     customers,
     settings,
     createRepairJob,
@@ -95,7 +94,6 @@ export function RepairScreen() {
   const [complaint, setComplaint] = useState('');
   const [problemDescription, setProblemDescription] = useState('');
   const [accessoriesReceived, setAccessoriesReceived] = useState('Power Cable');
-  const [technicianId, setTechnicianId] = useState<string | undefined>();
   const [estimatedCost, setEstimatedCost] = useState('');
   const [advancePayment, setAdvancePayment] = useState('0');
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState(
@@ -167,7 +165,6 @@ export function RepairScreen() {
       complaint,
       problemDescription,
       accessoriesReceived,
-      technicianId,
       estimatedCost: Number(estimatedCost) || 0,
       advancePayment: Number(advancePayment) || 0,
       expectedDeliveryDate,
@@ -388,8 +385,7 @@ export function RepairScreen() {
                     {job.customerName} • {job.customerMobile}
                   </Text>
                   <Text style={[styles.metaSmall, { color: colors.textMuted }]}>
-                    Tech: {job.technicianName || 'Unassigned'} • Due:{' '}
-                    {formatDisplayDate(job.expectedDeliveryDate)}
+                    Expected: {formatDisplayDate(job.expectedDeliveryDate)}
                   </Text>
                 </View>
                 <View style={styles.costCol}>
@@ -527,7 +523,7 @@ export function RepairScreen() {
           multiline
           value={problemDescription}
           onChangeText={setProblemDescription}
-          placeholder="Detailed technician inspection notes"
+          placeholder="Detailed inspection notes"
         />
         <CustomInput
           label="Accessories Received"
@@ -535,41 +531,6 @@ export function RepairScreen() {
           onChangeText={setAccessoriesReceived}
           placeholder="Power cable, USB cable, Toner cartridge"
         />
-
-        {technicians.length > 0 ? (
-          <View style={styles.sectionGap}>
-            <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-              Assign Technician
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}
-            >
-              {technicians.map(t => (
-                <TouchableOpacity
-                  key={t.id}
-                  onPress={() => setTechnicianId(t.id)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor:
-                        technicianId === t.id
-                          ? colors.purpleSoft
-                          : colors.background,
-                      borderColor:
-                        technicianId === t.id ? colors.purple : colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.chipText, { color: colors.purple }]}>
-                    {t.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
 
         <View style={styles.row}>
           <View style={styles.flex}>

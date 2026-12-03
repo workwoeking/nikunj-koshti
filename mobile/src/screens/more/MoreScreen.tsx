@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -20,13 +20,13 @@ import {
   ShoppingBag,
   Truck,
   Users,
-  Wrench,
 } from 'lucide-react-native';
 import { CustomHeader, StatusBadge } from '../../components/ui';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useBusinessStore } from '../../store/useBusinessStore';
+import { computePendingPaymentsOverview } from '../../utils/pendingPayments';
 import type { AppStackParamList } from '../../navigation/types';
 
 type MenuRoute = keyof Omit<AppStackParamList, 'MainTabs' | 'Notifications'>;
@@ -36,16 +36,32 @@ export function MoreScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { business, user, logout } = useAuthStore();
-  const { syncQueue, isSyncing, syncNow } = useBusinessStore();
+  const { customers, sales, repairs, syncQueue, isSyncing, syncNow } =
+    useBusinessStore();
 
   const pendingCount = syncQueue.filter(q => q.status === 'pending').length;
+  const pendingOverview = useMemo(
+    () => computePendingPaymentsOverview({ customers, sales, repairs }),
+    [customers, sales, repairs],
+  );
 
   const operationsGroup: Array<{
     title: string;
     route: MenuRoute;
     icon: React.ReactNode;
     bg: string;
+    badge?: string;
   }> = [
+    {
+      title: 'Pending & Payments',
+      route: 'Payments',
+      icon: <CreditCard size={18} color={colors.success} />,
+      bg: colors.successSoft,
+      badge:
+        pendingOverview.customersWithDueCount > 0
+          ? `${pendingOverview.customersWithDueCount} Due`
+          : undefined,
+    },
     {
       title: 'Customers',
       route: 'Customers',
@@ -65,22 +81,10 @@ export function MoreScreen() {
       bg: colors.purpleSoft,
     },
     {
-      title: 'Payments',
-      route: 'Payments',
-      icon: <CreditCard size={18} color={colors.success} />,
-      bg: colors.successSoft,
-    },
-    {
       title: 'Expenses',
       route: 'Expenses',
       icon: <Receipt size={18} color={colors.warning} />,
       bg: colors.warningSoft,
-    },
-    {
-      title: 'Technicians',
-      route: 'Technicians',
-      icon: <Wrench size={18} color={colors.purple} />,
-      bg: colors.purpleSoft,
     },
   ];
 
@@ -182,6 +186,9 @@ export function MoreScreen() {
                 <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
                   {item.title}
                 </Text>
+                {item.badge ? (
+                  <StatusBadge label={item.badge} variant="danger" />
+                ) : null}
                 <ChevronRight size={17} color={colors.textMuted} />
               </TouchableOpacity>
             ))}

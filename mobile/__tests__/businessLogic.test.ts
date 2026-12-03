@@ -1,5 +1,6 @@
 import { calculateInvoiceTotals } from '../src/utils/billingCalculations';
 import { calculateProfitAndLoss } from '../src/utils/profitCalculations';
+import { computePendingPaymentsOverview } from '../src/utils/pendingPayments';
 import {
   buildA4InvoiceHtml,
   buildExcelBase64Report,
@@ -230,5 +231,13 @@ describe('Profit & Loss and Templates', () => {
       { Invoice: 'PBP-1001', Total: 17700 },
     ]);
     expect(xlsxBase64.length).toBeGreaterThan(50);
+
+    const pending = computePendingPaymentsOverview({
+      customers: [],
+      sales: [sale],
+      repairs: [],
+    });
+    expect(pending.customersWithDueCount).toBe(1);
+    expect(pending.totalPendingAmount).toBe(7700);
   });
 });

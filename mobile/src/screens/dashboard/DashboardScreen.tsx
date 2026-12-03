@@ -10,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  AlertTriangle,
   BarChart3,
   Bell,
   ChevronRight,
@@ -26,6 +27,7 @@ import {
   getDateRangeForPreset,
   isDateWithinRange,
 } from '../../utils/dateFilters';
+import { computePendingPaymentsOverview } from '../../utils/pendingPayments';
 import { formatDateISO, formatINR } from '../../utils/formatters';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -43,6 +45,11 @@ export function DashboardScreen() {
   const todayISO = formatDateISO();
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
+  const pendingOverview = useMemo(
+    () => computePendingPaymentsOverview({ customers, sales, repairs }),
+    [customers, sales, repairs],
+  );
+
   const summary = useMemo(() => {
     const range = getDateRangeForPreset(period);
     const validSales = sales.filter(s => s.status === 'finalized');
@@ -59,7 +66,7 @@ export function DashboardScreen() {
       )
       .reduce((sum, p) => sum + p.amount, 0);
 
-    const pendingDue = validSales.reduce((sum, s) => sum + s.balanceDue, 0);
+    const pendingDue = pendingOverview.totalPendingAmount;
     const activeRepairs = repairs.filter(
       r => !['delivered', 'cancelled'].includes(r.status),
     ).length;
@@ -74,7 +81,7 @@ export function DashboardScreen() {
       menuItemsCount,
       activeCustomers,
     };
-  }, [sales, repairs, products, customers, payments, period]);
+  }, [sales, repairs, products, customers, payments, period, pendingOverview]);
 
   const tabNav = rootNav as unknown as {
     navigate: (screen: string, params?: object) => void;
@@ -194,6 +201,48 @@ export function DashboardScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Live Payment Pending Alert Banner */}
+        {pendingOverview.customersWithDueCount > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => rootNav.navigate('Payments')}
+            style={[
+              styles.pendingAlertCard,
+              {
+                backgroundColor: colors.dangerSoft,
+                borderColor: colors.danger,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.pendingAlertIcon,
+                { backgroundColor: colors.danger },
+              ]}
+            >
+              <AlertTriangle size={18} color={colors.textInverse} />
+            </View>
+            <View style={styles.titleBlock}>
+              <Text
+                style={[styles.pendingAlertTitle, { color: colors.danger }]}
+              >
+                Payment Pending Alert ({pendingOverview.customersWithDueCount}{' '}
+                Customer{pendingOverview.customersWithDueCount > 1 ? 's' : ''})
+              </Text>
+              <Text
+                style={[
+                  styles.pendingAlertSub,
+                  { color: colors.textPrimary },
+                ]}
+              >
+                {formatINR(pendingOverview.totalPendingAmount)} baki hai — tap
+                to view pending list
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.danger} />
+          </TouchableOpacity>
+        ) : null}
 
         {/* Clean 4 Quick Actions Row */}
         <View style={styles.quickRow}>
@@ -493,6 +542,30 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  pendingAlertCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  pendingAlertIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingAlertTitle: {
+    ...typography.subtitle,
+    fontWeight: '700',
+  },
+  pendingAlertSub: {
+    ...typography.caption,
+    fontWeight: '600',
+    marginTop: 1,
   },
   quickRow: {
     flexDirection: 'row',

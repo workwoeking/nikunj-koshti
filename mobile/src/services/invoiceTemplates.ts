@@ -202,7 +202,6 @@ export function buildRepairJobCardText(
     `Condition: ${job.printerCondition || 'Standard'}`,
     `Accessories: ${job.accessoriesReceived || 'None'}`,
     `Complaint: ${job.complaint}`,
-    `Technician: ${job.technicianName || 'Unassigned'}`,
     '------------------------------------------',
     `Parts Total: ${formatINR(job.partsTotal)}`,
     `Labor Charges: ${formatINR(job.laborCharges)}`,

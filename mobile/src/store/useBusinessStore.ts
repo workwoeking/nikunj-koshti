@@ -806,6 +806,18 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
       });
     }
 
+    if (calc.balanceDue > 0) {
+      newAlerts.push({
+        id: generateUuid(),
+        businessId,
+        type: 'payment_pending',
+        title: `Payment Pending • ${invoice.customerName}`,
+        body: `₹${calc.balanceDue.toLocaleString('en-IN')} baki hai on Bill ${invoiceNumber}.`,
+        isRead: false,
+        createdAt: now,
+      });
+    }
+
     const updatedCustomers =
       params.customerId && calc.balanceDue > 0
         ? state.customers.map(c =>
@@ -1053,15 +1065,30 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
           ]
         : [];
 
-    const notif: AppNotification = {
-      id: generateUuid(),
-      businessId,
-      type: 'repair_received',
-      title: `Repair Job ${jobNumber} Created`,
-      body: `${job.printerBrand} ${job.printerModel} received from ${job.customerName}.`,
-      isRead: false,
-      createdAt: now,
-    };
+    const jobAlerts: AppNotification[] = [
+      {
+        id: generateUuid(),
+        businessId,
+        type: 'repair_received',
+        title: `Repair Job ${jobNumber} Created`,
+        body: `${job.printerBrand} ${job.printerModel} received from ${job.customerName}.`,
+        isRead: false,
+        createdAt: now,
+      },
+      ...(remaining > 0
+        ? [
+            {
+              id: generateUuid(),
+              businessId,
+              type: 'payment_pending' as const,
+              title: `Repair Payment Pending • ${job.customerName}`,
+              body: `₹${remaining.toLocaleString('en-IN')} baki hai for ${jobNumber}.`,
+              isRead: false,
+              createdAt: now,
+            },
+          ]
+        : []),
+    ];
 
     const q = makeQueueItem(
       'repair_jobs',
@@ -1092,7 +1119,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
     set(prev => ({
       repairs: [job, ...prev.repairs],
       payments: [...advancePaymentRec, ...prev.payments],
-      notifications: [notif, ...prev.notifications],
+      notifications: [...jobAlerts, ...prev.notifications],
       settings: { ...prev.settings, nextRepairJobNumber: nextNum + 1 },
       syncQueue: [q, ...prev.syncQueue],
     }));

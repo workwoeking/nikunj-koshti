@@ -52,41 +52,41 @@ export function MoreScreen() {
     bg: string;
     badge?: string;
   }> = [
-    {
-      title: 'Pending & Payments',
-      route: 'Payments',
-      icon: <CreditCard size={18} color={colors.success} />,
-      bg: colors.successSoft,
-      badge:
-        pendingOverview.customersWithDueCount > 0
-          ? `${pendingOverview.customersWithDueCount} Due`
-          : undefined,
-    },
-    {
-      title: 'Customers',
-      route: 'Customers',
-      icon: <Users size={18} color={colors.primary} />,
-      bg: colors.primarySoft,
-    },
-    {
-      title: 'Suppliers',
-      route: 'Suppliers',
-      icon: <Truck size={18} color={colors.secondaryBlue} />,
-      bg: colors.primarySoft,
-    },
-    {
-      title: 'Purchases',
-      route: 'Purchases',
-      icon: <ShoppingBag size={18} color={colors.purple} />,
-      bg: colors.purpleSoft,
-    },
-    {
-      title: 'Expenses',
-      route: 'Expenses',
-      icon: <Receipt size={18} color={colors.warning} />,
-      bg: colors.warningSoft,
-    },
-  ];
+      {
+        title: 'Payments',
+        route: 'Payments',
+        icon: <CreditCard size={18} color={colors.success} />,
+        bg: colors.successSoft,
+        badge:
+          pendingOverview.customersWithDueCount > 0
+            ? `${pendingOverview.customersWithDueCount} Due`
+            : undefined,
+      },
+      {
+        title: 'Customers',
+        route: 'Customers',
+        icon: <Users size={18} color={colors.primary} />,
+        bg: colors.primarySoft,
+      },
+      {
+        title: 'Suppliers',
+        route: 'Suppliers',
+        icon: <Truck size={18} color={colors.secondaryBlue} />,
+        bg: colors.primarySoft,
+      },
+      {
+        title: 'Purchases',
+        route: 'Purchases',
+        icon: <ShoppingBag size={18} color={colors.purple} />,
+        bg: colors.purpleSoft,
+      },
+      {
+        title: 'Expenses',
+        route: 'Expenses',
+        icon: <Receipt size={18} color={colors.warning} />,
+        bg: colors.warningSoft,
+      },
+    ];
 
   const systemGroup: Array<{
     title: string;
@@ -94,25 +94,25 @@ export function MoreScreen() {
     icon: React.ReactNode;
     bg: string;
   }> = [
-    {
-      title: 'Reports & Analytics',
-      route: 'Reports',
-      icon: <BarChart3 size={18} color={colors.primary} />,
-      bg: colors.primarySoft,
-    },
-    {
-      title: 'Business Profile',
-      route: 'BusinessProfile',
-      icon: <Building2 size={18} color={colors.secondaryBlue} />,
-      bg: colors.primarySoft,
-    },
-    {
-      title: 'Settings & Printer',
-      route: 'Settings',
-      icon: <Settings size={18} color={colors.textPrimary} />,
-      bg: colors.borderSubtle,
-    },
-  ];
+      {
+        title: 'Reports & Analytics',
+        route: 'Reports',
+        icon: <BarChart3 size={18} color={colors.primary} />,
+        bg: colors.primarySoft,
+      },
+      {
+        title: 'Business Profile',
+        route: 'BusinessProfile',
+        icon: <Building2 size={18} color={colors.secondaryBlue} />,
+        bg: colors.primarySoft,
+      },
+      {
+        title: 'Settings & Printer',
+        route: 'Settings',
+        icon: <Settings size={18} color={colors.textPrimary} />,
+        bg: colors.borderSubtle,
+      },
+    ];
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -145,8 +145,8 @@ export function MoreScreen() {
               {isSyncing
                 ? 'Syncing with Supabase...'
                 : pendingCount > 0
-                ? `${pendingCount} offline item(s) — tap to sync`
-                : 'Cloud sync ready'}
+                  ? `${pendingCount} offline item(s) — tap to sync`
+                  : 'Cloud sync ready'}
             </Text>
           </View>
           <StatusBadge

@@ -10,6 +10,9 @@ import {
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import {
   Ban,
+  Clock,
+  CreditCard,
+  IndianRupee,
   Plus,
   Printer,
   Share2,
@@ -40,7 +43,11 @@ import {
   calculateInvoiceTotals,
   type BillLineInput,
 } from '../../utils/billingCalculations';
-import { formatDisplayDate, formatINR, generateUuid } from '../../utils/formatters';
+import {
+  formatDisplayDate,
+  formatINR,
+  generateUuid,
+} from '../../utils/formatters';
 import {
   buildA4InvoiceHtml,
   buildThermalReceiptText,
@@ -50,14 +57,6 @@ import {
   sharePrintableDocument,
 } from '../../services/bluetoothPrinter';
 import type { MainTabParamList } from '../../navigation/types';
-
-const PAYMENT_MODES: Array<{ key: PaymentMode; label: string }> = [
-  { key: 'cash', label: 'Cash' },
-  { key: 'upi', label: 'UPI' },
-  { key: 'bank_transfer', label: 'Bank' },
-  { key: 'credit', label: 'Credit' },
-  { key: 'partial', label: 'Partial' },
-];
 
 export function BillingScreen() {
   const { colors } = useAppTheme();
@@ -77,6 +76,7 @@ export function BillingScreen() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [newBillOpen, setNewBillOpen] = useState(false);
+  const [paymentAskOpen, setPaymentAskOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<SaleInvoice | null>(
     null,
   );
@@ -95,8 +95,6 @@ export function BillingScreen() {
   const [items, setItems] = useState<BillLineInput[]>([]);
   const [invoiceDiscount, setInvoiceDiscount] = useState('0');
   const [additionalCharges, setAdditionalCharges] = useState('0');
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('cash');
-  const [amountReceived, setAmountReceived] = useState('');
   const [notes, setNotes] = useState('');
   const [itemSearch, setItemSearch] = useState('');
   const [serviceDesc, setServiceDesc] = useState('');
@@ -115,13 +113,13 @@ export function BillingScreen() {
     const q = query.trim().toLowerCase();
     return sales.filter(inv => {
       if (statusFilter !== 'all') {
-        if (statusFilter === 'cancelled' && inv.status !== 'cancelled' && inv.status !== 'refunded') {
+        if (statusFilter === 'cash' && inv.paymentMode !== 'cash') {
           return false;
         }
-        if (
-          statusFilter !== 'cancelled' &&
-          (inv.status !== 'finalized' || inv.paymentStatus !== statusFilter)
-        ) {
+        if (statusFilter === 'upi' && inv.paymentMode !== 'upi') {
+          return false;
+        }
+        if (statusFilter === 'pending' && inv.balanceDue <= 0) {
           return false;
         }
       }
@@ -137,30 +135,15 @@ export function BillingScreen() {
   }, [sales, query, statusFilter]);
 
   const calc = useMemo(() => {
-    const receivedNum =
-      amountReceived.trim() === ''
-        ? paymentMode === 'credit'
-          ? 0
-          : Number.MAX_SAFE_INTEGER
-        : Number(amountReceived) || 0;
-
     return calculateInvoiceTotals({
       items,
       invoiceType,
       isInterstate,
       invoiceDiscount: Number(invoiceDiscount) || 0,
       additionalCharges: Number(additionalCharges) || 0,
-      amountReceived: receivedNum,
+      amountReceived: Number.MAX_SAFE_INTEGER,
     });
-  }, [
-    items,
-    invoiceType,
-    isInterstate,
-    invoiceDiscount,
-    additionalCharges,
-    amountReceived,
-    paymentMode,
-  ]);
+  }, [items, invoiceType, isInterstate, invoiceDiscount, additionalCharges]);
 
   const matchingProducts = useMemo(() => {
     const q = itemSearch.trim().toLowerCase();
@@ -170,17 +153,14 @@ export function BillingScreen() {
         !q
           ? true
           : p.name.toLowerCase().includes(q) ||
-            p.barcode.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
             p.sku.toLowerCase().includes(q),
       )
       .slice(0, 8);
   }, [products, itemSearch]);
 
   const readyRepairs = useMemo(
-    () =>
-      repairs.filter(
-        r => r.status === 'ready' || r.status === 'in_repair',
-      ),
+    () => repairs.filter(r => r.status === 'ready' || r.status === 'in_repair'),
     [repairs],
   );
 
@@ -242,10 +222,7 @@ export function BillingScreen() {
 
   const addRepairJobToBill = (jobId: string) => {
     const job = repairs.find(r => r.id === jobId);
-    if (!job) {
-      return;
-    }
-    if (items.some(i => i.repairJobId === job.id)) {
+    if (!job || items.some(i => i.repairJobId === job.id)) {
       return;
     }
     setItems(prev => [
@@ -257,7 +234,8 @@ export function BillingScreen() {
         description: `Repair ${job.jobNumber} (${job.printerBrand} ${job.printerModel})`,
         hsnSacCode: '998716',
         quantity: 1,
-        unitPrice: job.remainingPayment > 0 ? job.remainingPayment : job.finalCost,
+        unitPrice:
+          job.remainingPayment > 0 ? job.remainingPayment : job.finalCost,
         costPrice: 0,
         discountAmount: 0,
         gstRate: settings.defaultGstRate,
@@ -280,14 +258,27 @@ export function BillingScreen() {
     setItems([]);
     setInvoiceDiscount('0');
     setAdditionalCharges('0');
-    setPaymentMode('cash');
-    setAmountReceived('');
     setNotes('');
     setBillError(null);
   };
 
-  const handleFinalize = async () => {
+  // Step 1: Validate items & open "Cash / UPI / Pending" prompt!
+  const handleProceedToPaymentAsk = () => {
     setBillError(null);
+    if (items.length === 0) {
+      setBillError('Please select at least one item or service from menu.');
+      return;
+    }
+    setPaymentAskOpen(true);
+  };
+
+  // Step 2: Finalize with chosen Cash, UPI, or Pending!
+  const handleCompleteWithChoice = async (
+    choice: 'cash' | 'upi' | 'pending',
+  ) => {
+    const mode: PaymentMode = choice === 'pending' ? 'credit' : choice;
+    const received = choice === 'pending' ? 0 : calc.grandTotal;
+
     const res = await finalizeSale({
       customerId: selectedCustomerId,
       customerName,
@@ -299,19 +290,16 @@ export function BillingScreen() {
       items,
       invoiceDiscount: Number(invoiceDiscount) || 0,
       additionalCharges: Number(additionalCharges) || 0,
-      amountReceived:
-        amountReceived.trim() === ''
-          ? paymentMode === 'credit'
-            ? 0
-            : calc.grandTotal
-          : Number(amountReceived) || 0,
-      paymentMode,
+      amountReceived: received,
+      paymentMode: mode,
       notes,
       terms: settings.termsAndConditions,
     });
 
+    setPaymentAskOpen(false);
+
     if (!res.ok) {
-      setBillError(res.error ?? 'Could not finalize invoice.');
+      setBillError(res.error ?? 'Could not create bill.');
       return;
     }
 
@@ -361,7 +349,10 @@ export function BillingScreen() {
     await sharePrintableDocument(`A4 Tax Invoice ${inv.invoiceNumber}`, html);
   };
 
-  const handleCollectDue = async (inv: SaleInvoice) => {
+  const handleCollectDue = async (
+    inv: SaleInvoice,
+    collectMode: 'cash' | 'upi',
+  ) => {
     if (inv.balanceDue <= 0) {
       return;
     }
@@ -371,7 +362,7 @@ export function BillingScreen() {
       partyName: inv.customerName,
       saleId: inv.id,
       amount: inv.balanceDue,
-      paymentMode: 'upi',
+      paymentMode: collectMode,
       referenceNote: `Balance settlement for ${inv.invoiceNumber}`,
     });
     const updated = useBusinessStore
@@ -404,8 +395,8 @@ export function BillingScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <CustomHeader
-        title="Sales & POS Billing"
-        subtitle={`${sales.length} total invoice(s)`}
+        title="Billing"
+        subtitle={`${sales.length} total bill(s)`}
         rightAccessory={
           <TouchableOpacity
             onPress={() => {
@@ -414,8 +405,10 @@ export function BillingScreen() {
             }}
             style={[styles.addBtn, { backgroundColor: colors.primary }]}
           >
-            <Plus size={16} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>New Bill</Text>
+            <Plus size={16} color={colors.textInverse} />
+            <Text style={[styles.addBtnText, { color: colors.textInverse }]}>
+              New Bill
+            </Text>
           </TouchableOpacity>
         }
       />
@@ -424,7 +417,7 @@ export function BillingScreen() {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="Search invoice no, customer, mobile..."
+          placeholder="Search bill no, customer, mobile..."
         />
 
         <ScrollView
@@ -432,12 +425,17 @@ export function BillingScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {['all', 'paid', 'partial', 'unpaid', 'cancelled'].map(key => {
-            const active = statusFilter === key;
+          {[
+            { key: 'all', label: 'ALL' },
+            { key: 'cash', label: 'CASH' },
+            { key: 'upi', label: 'UPI' },
+            { key: 'pending', label: 'PENDING' },
+          ].map(tab => {
+            const active = statusFilter === tab.key;
             return (
               <TouchableOpacity
-                key={key}
-                onPress={() => setStatusFilter(key)}
+                key={tab.key}
+                onPress={() => setStatusFilter(tab.key)}
                 style={[
                   styles.chip,
                   {
@@ -452,7 +450,7 @@ export function BillingScreen() {
                     { color: active ? colors.textInverse : colors.textSecondary },
                   ]}
                 >
-                  {key.toUpperCase()}
+                  {tab.label}
                 </Text>
               </TouchableOpacity>
             );
@@ -463,8 +461,8 @@ export function BillingScreen() {
       <ScrollView contentContainerStyle={styles.listContent}>
         {filteredSales.length === 0 ? (
           <EmptyState
-            title="No Invoices Found"
-            description="Generate GST or Non-GST invoices with products and repair services combined."
+            title="No Bills Found"
+            description="Create a bill and choose Cash, UPI, or Pending."
             actionLabel="Create New Bill"
             onAction={() => {
               resetBillForm();
@@ -482,16 +480,16 @@ export function BillingScreen() {
         )}
       </ScrollView>
 
-      {/* New Bill POS Modal */}
+      {/* New Bill Modal */}
       <CustomModal
         visible={newBillOpen}
         onClose={() => setNewBillOpen(false)}
-        title="New POS Invoice"
-        subtitle={`Next Invoice: ${settings.invoicePrefix}${String(settings.nextInvoiceNumber).padStart(4, '0')}`}
+        title="Create New Bill"
+        subtitle={`Bill No: ${settings.invoicePrefix}${String(settings.nextInvoiceNumber).padStart(4, '0')}`}
         footer={
           <PrimaryButton
-            title={`Finalize Bill • ${formatINR(calc.grandTotal)}`}
-            onPress={handleFinalize}
+            title={`Create Bill • ${formatINR(calc.grandTotal)}`}
+            onPress={handleProceedToPaymentAsk}
           />
         }
       >
@@ -503,7 +501,7 @@ export function BillingScreen() {
           </View>
         ) : null}
 
-        {/* Invoice Type & GST Mode */}
+        {/* GST vs Non-GST */}
         <View style={styles.toggleRow}>
           {(['gst', 'non_gst'] as InvoiceType[]).map(t => (
             <TouchableOpacity
@@ -523,52 +521,16 @@ export function BillingScreen() {
                 style={[
                   styles.toggleText,
                   {
-                    color: invoiceType === t ? colors.textInverse : colors.textPrimary,
+                    color:
+                      invoiceType === t ? colors.textInverse : colors.textPrimary,
                   },
                 ]}
               >
-                {t === 'gst' ? 'GST Invoice' : 'Non-GST Bill'}
+                {t === 'gst' ? 'GST Bill' : 'Non-GST Bill'}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
-
-        {invoiceType === 'gst' ? (
-          <View style={styles.toggleRow}>
-            <TouchableOpacity
-              onPress={() => setIsInterstate(false)}
-              style={[
-                styles.toggleBtn,
-                {
-                  backgroundColor: !isInterstate
-                    ? colors.primarySoft
-                    : colors.background,
-                  borderColor: !isInterstate ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.toggleText, { color: colors.primary }]}>
-                CGST + SGST
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setIsInterstate(true)}
-              style={[
-                styles.toggleBtn,
-                {
-                  backgroundColor: isInterstate
-                    ? colors.primarySoft
-                    : colors.background,
-                  borderColor: isInterstate ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.toggleText, { color: colors.primary }]}>
-                IGST (Inter-State)
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
 
         {/* Quick Customer Picker */}
         {customers.length > 0 ? (
@@ -627,24 +589,13 @@ export function BillingScreen() {
           value={customerName}
           onChangeText={setCustomerName}
         />
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Mobile"
-              value={customerMobile}
-              onChangeText={setCustomerMobile}
-              keyboardType="phone-pad"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Customer GSTIN"
-              value={customerGstin}
-              onChangeText={setCustomerGstin}
-              autoCapitalize="characters"
-            />
-          </View>
-        </View>
+        <CustomInput
+          label="Mobile Number"
+          value={customerMobile}
+          onChangeText={setCustomerMobile}
+          keyboardType="phone-pad"
+          placeholder="9876543210"
+        />
 
         {/* Select Item from Menu */}
         <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
@@ -682,11 +633,11 @@ export function BillingScreen() {
           ))}
         </View>
 
-        {/* Add Repair Job or Service */}
+        {/* Attach Repair Job */}
         {readyRepairs.length > 0 ? (
           <View style={styles.sectionGap}>
             <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-              Attach Active/Ready Repair Job
+              Attach Repair Job
             </Text>
             <ScrollView
               horizontal
@@ -707,7 +658,8 @@ export function BillingScreen() {
                 >
                   <Wrench size={12} color={colors.purple} />
                   <Text style={[styles.chipText, { color: colors.purple }]}>
-                    {job.jobNumber} • {formatINR(job.remainingPayment || job.finalCost)}
+                    {job.jobNumber} •{' '}
+                    {formatINR(job.remainingPayment || job.finalCost)}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -715,13 +667,14 @@ export function BillingScreen() {
           </View>
         ) : null}
 
+        {/* Quick Custom Item / Service */}
         <View style={styles.row}>
           <View style={styles.flexWide}>
             <CustomInput
-              label="Add Service / Labor"
+              label="Custom Item / Service"
               value={serviceDesc}
               onChangeText={setServiceDesc}
-              placeholder="Head cleaning / AMC"
+              placeholder="Service / Refill"
             />
           </View>
           <View style={styles.flex}>
@@ -735,15 +688,15 @@ export function BillingScreen() {
           </View>
         </View>
         <SecondaryButton
-          title="+ Add Service to Bill"
+          title="+ Add Custom Item"
           onPress={addCustomServiceLine}
         />
 
-        {/* Cart Items */}
+        {/* Selected Bill Items */}
         {items.length > 0 ? (
           <View style={styles.cartBox}>
             <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-              Bill Items ({items.length})
+              Selected Items ({items.length})
             </Text>
             {calc.items.map(line => (
               <View
@@ -763,8 +716,8 @@ export function BillingScreen() {
                   <Text
                     style={[styles.pickMeta, { color: colors.textSecondary }]}
                   >
-                    {line.quantity} × {formatINR(line.unitPrice)} • GST{' '}
-                    {line.gstRate}% = {formatINR(line.lineTotal)}
+                    {line.quantity} × {formatINR(line.unitPrice)} ={' '}
+                    {formatINR(line.lineTotal)}
                   </Text>
                 </View>
                 <View style={styles.qtyActions}>
@@ -814,11 +767,10 @@ export function BillingScreen() {
           </View>
         ) : null}
 
-        {/* Discounts, Charges & Payment */}
         <View style={styles.row}>
           <View style={styles.flex}>
             <CustomInput
-              label="Invoice Discount (₹)"
+              label="Discount (₹)"
               value={invoiceDiscount}
               onChangeText={setInvoiceDiscount}
               keyboardType="numeric"
@@ -826,7 +778,7 @@ export function BillingScreen() {
           </View>
           <View style={styles.flex}>
             <CustomInput
-              label="Additional Charges (₹)"
+              label="Extra Charges (₹)"
               value={additionalCharges}
               onChangeText={setAdditionalCharges}
               keyboardType="numeric"
@@ -834,59 +786,6 @@ export function BillingScreen() {
           </View>
         </View>
 
-        <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-          Payment Mode
-        </Text>
-        <View style={styles.modeRow}>
-          {PAYMENT_MODES.map(m => (
-            <TouchableOpacity
-              key={m.key}
-              onPress={() => {
-                setPaymentMode(m.key);
-                if (m.key === 'credit') {
-                  setAmountReceived('0');
-                }
-              }}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor:
-                    paymentMode === m.key ? colors.primary : colors.background,
-                  borderColor:
-                    paymentMode === m.key ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  {
-                    color: paymentMode === m.key ? colors.textInverse : colors.textPrimary,
-                  },
-                ]}
-              >
-                {m.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <CustomInput
-          label="Amount Received (leave blank for full payment)"
-          value={amountReceived}
-          onChangeText={setAmountReceived}
-          keyboardType="numeric"
-          placeholder={String(calc.grandTotal)}
-        />
-
-        <CustomInput
-          label="Invoice Notes"
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Optional delivery or warranty notes"
-        />
-
-        {/* Calculation Summary Box */}
         <View
           style={[
             styles.summaryBox,
@@ -894,41 +793,106 @@ export function BillingScreen() {
           ]}
         >
           <SummaryLine label="Subtotal" value={formatINR(calc.subtotal)} />
-          <SummaryLine
-            label="Discount"
-            value={`-${formatINR(calc.itemDiscountTotal + calc.invoiceDiscount)}`}
-          />
-          <SummaryLine
-            label="Taxable Amount"
-            value={formatINR(calc.taxableAmount)}
-          />
-          {invoiceType === 'gst' ? (
-            isInterstate ? (
-              <SummaryLine label="IGST" value={formatINR(calc.igstAmount)} />
-            ) : (
-              <>
-                <SummaryLine label="CGST" value={formatINR(calc.cgstAmount)} />
-                <SummaryLine label="SGST" value={formatINR(calc.sgstAmount)} />
-              </>
-            )
-          ) : null}
-          {calc.additionalCharges > 0 ? (
+          {calc.invoiceDiscount > 0 ? (
             <SummaryLine
-              label="Additional Charges"
-              value={formatINR(calc.additionalCharges)}
+              label="Discount"
+              value={`-${formatINR(calc.invoiceDiscount)}`}
             />
+          ) : null}
+          {invoiceType === 'gst' ? (
+            <SummaryLine label="Total GST" value={formatINR(calc.totalTax)} />
           ) : null}
           <SummaryLine
             label="Grand Total"
             value={formatINR(calc.grandTotal)}
             bold
           />
-          <SummaryLine
-            label="Balance Due"
-            value={formatINR(calc.balanceDue)}
-            highlightDanger={calc.balanceDue > 0}
-          />
         </View>
+      </CustomModal>
+
+      {/* CASH / UPI / PENDING SELECTION PROMPT ON BILL CREATE */}
+      <CustomModal
+        visible={paymentAskOpen}
+        onClose={() => setPaymentAskOpen(false)}
+        title="Select Payment Mode"
+        subtitle={`Bill Total: ${formatINR(calc.grandTotal)} • ${customerName}`}
+        variant="dialog"
+      >
+        <Text style={[styles.askHint, { color: colors.textSecondary }]}>
+          Customer ne payment kaise kiya?
+        </Text>
+
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => handleCompleteWithChoice('cash')}
+          style={[
+            styles.choiceCard,
+            {
+              backgroundColor: colors.successSoft,
+              borderColor: colors.success,
+            },
+          ]}
+        >
+          <View style={[styles.choiceIcon, { backgroundColor: colors.success }]}>
+            <IndianRupee size={20} color={colors.textInverse} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.choiceTitle, { color: colors.textPrimary }]}>
+              Cash Received
+            </Text>
+            <Text style={[styles.choiceSub, { color: colors.textSecondary }]}>
+              Full {formatINR(calc.grandTotal)} paid in Cash
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => handleCompleteWithChoice('upi')}
+          style={[
+            styles.choiceCard,
+            {
+              backgroundColor: colors.primarySoft,
+              borderColor: colors.primary,
+            },
+          ]}
+        >
+          <View style={[styles.choiceIcon, { backgroundColor: colors.primary }]}>
+            <CreditCard size={20} color={colors.textInverse} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.choiceTitle, { color: colors.textPrimary }]}>
+              UPI Received
+            </Text>
+            <Text style={[styles.choiceSub, { color: colors.textSecondary }]}>
+              Full {formatINR(calc.grandTotal)} paid via UPI / QR
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => handleCompleteWithChoice('pending')}
+          style={[
+            styles.choiceCard,
+            {
+              backgroundColor: colors.dangerSoft,
+              borderColor: colors.danger,
+            },
+          ]}
+        >
+          <View style={[styles.choiceIcon, { backgroundColor: colors.danger }]}>
+            <Clock size={20} color={colors.textInverse} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.choiceTitle, { color: colors.danger }]}>
+              Pending (Baki)
+            </Text>
+            <Text style={[styles.choiceSub, { color: colors.textSecondary }]}>
+              Add {formatINR(calc.grandTotal)} to Customer Pending List
+            </Text>
+          </View>
+        </TouchableOpacity>
       </CustomModal>
 
       {/* Invoice Detail Modal */}
@@ -946,17 +910,27 @@ export function BillingScreen() {
           <View style={styles.detailWrap}>
             <View style={styles.detailBadges}>
               <StatusBadge
-                label={selectedInvoice.status.toUpperCase()}
+                label={
+                  selectedInvoice.status === 'cancelled' ||
+                  selectedInvoice.status === 'refunded'
+                    ? selectedInvoice.status.toUpperCase()
+                    : selectedInvoice.balanceDue > 0
+                    ? 'PENDING (BAKI)'
+                    : selectedInvoice.paymentMode.toUpperCase()
+                }
                 variant={
-                  selectedInvoice.status === 'finalized' ? 'success' : 'danger'
+                  selectedInvoice.balanceDue > 0 ||
+                  selectedInvoice.status !== 'finalized'
+                    ? 'danger'
+                    : selectedInvoice.paymentMode === 'upi'
+                    ? 'primary'
+                    : 'success'
                 }
               />
               <StatusBadge
-                label={selectedInvoice.invoiceType === 'gst' ? 'GST Invoice' : 'Non-GST'}
-                variant="primary"
-              />
-              <StatusBadge
-                label={selectedInvoice.paymentMode.toUpperCase()}
+                label={
+                  selectedInvoice.invoiceType === 'gst' ? 'GST Bill' : 'Non-GST'
+                }
                 variant="neutral"
               />
             </View>
@@ -976,8 +950,7 @@ export function BillingScreen() {
                   <Text
                     style={[styles.pickMeta, { color: colors.textSecondary }]}
                   >
-                    Qty {line.quantity} × {formatINR(line.unitPrice)} (GST{' '}
-                    {line.gstRate}%)
+                    Qty {line.quantity} × {formatINR(line.unitPrice)}
                   </Text>
                 </View>
                 <Text style={[styles.pickName, { color: colors.textPrimary }]}>
@@ -996,33 +969,44 @@ export function BillingScreen() {
               ]}
             >
               <SummaryLine
-                label="Taxable Amount"
-                value={formatINR(selectedInvoice.taxableAmount)}
-              />
-              <SummaryLine
-                label="Total Tax"
-                value={formatINR(selectedInvoice.totalTax)}
-              />
-              <SummaryLine
                 label="Grand Total"
                 value={formatINR(selectedInvoice.grandTotal)}
                 bold
               />
               <SummaryLine
-                label="Amount Received"
+                label="Received"
                 value={formatINR(selectedInvoice.amountReceived)}
               />
               <SummaryLine
-                label="Balance Due"
+                label="Pending Due"
                 value={formatINR(selectedInvoice.balanceDue)}
                 highlightDanger={selectedInvoice.balanceDue > 0}
               />
             </View>
 
             <View style={styles.actionStack}>
+              {selectedInvoice.status === 'finalized' &&
+              selectedInvoice.balanceDue > 0 ? (
+                <View style={styles.row}>
+                  <View style={styles.flex}>
+                    <PrimaryButton
+                      title="Mark Paid (Cash)"
+                      variant="success"
+                      onPress={() => handleCollectDue(selectedInvoice, 'cash')}
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <PrimaryButton
+                      title="Mark Paid (UPI)"
+                      onPress={() => handleCollectDue(selectedInvoice, 'upi')}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
               <PrimaryButton
-                title="Print Thermal Receipt (80mm/58mm)"
-                leftIcon={<Printer size={17} color="#FFFFFF" />}
+                title="Print Receipt"
+                leftIcon={<Printer size={17} color={colors.textInverse} />}
                 onPress={() => handleThermalPrint(selectedInvoice)}
               />
               <View style={styles.row}>
@@ -1035,24 +1019,15 @@ export function BillingScreen() {
                 </View>
                 <View style={styles.flex}>
                   <SecondaryButton
-                    title="Share A4 HTML"
+                    title="Share A4 Bill"
                     onPress={() => handleShareA4(selectedInvoice)}
                   />
                 </View>
               </View>
 
-              {selectedInvoice.status === 'finalized' &&
-              selectedInvoice.balanceDue > 0 ? (
-                <PrimaryButton
-                  title={`Collect Remaining ${formatINR(selectedInvoice.balanceDue)}`}
-                  variant="success"
-                  onPress={() => handleCollectDue(selectedInvoice)}
-                />
-              ) : null}
-
               {selectedInvoice.status === 'finalized' ? (
                 <SecondaryButton
-                  title="Cancel / Refund Invoice"
+                  title="Cancel Bill"
                   tone="danger"
                   leftIcon={<Ban size={16} color={colors.danger} />}
                   onPress={() => setCancelModalOpen(true)}
@@ -1063,27 +1038,25 @@ export function BillingScreen() {
         ) : null}
       </CustomModal>
 
-      {/* Authorized Cancel / Refund Confirmation */}
       <CustomModal
         visible={cancelModalOpen}
         onClose={() => setCancelModalOpen(false)}
-        title="Cancel & Restore Stock"
-        subtitle="Finalized invoices remain immutable and are reversed via cancellation."
+        title="Cancel Bill"
         variant="dialog"
         footer={
           <PrimaryButton
-            title="Confirm Cancellation"
+            title="Confirm Cancel"
             variant="danger"
             onPress={handleConfirmCancel}
           />
         }
       >
         <CustomInput
-          label="Cancellation / Refund Reason"
+          label="Cancel Reason"
           required
           value={cancelReason}
           onChangeText={setCancelReason}
-          placeholder="Customer returned printer / billing error"
+          placeholder="Billing mistake / returned"
         />
       </CustomModal>
     </View>
@@ -1144,7 +1117,6 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     ...typography.caption,
-    color: '#FFFFFF',
     fontWeight: '700',
   },
   controls: {
@@ -1252,11 +1224,6 @@ const styles = StyleSheet.create({
     minWidth: 18,
     textAlign: 'center',
   },
-  modeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
   summaryBox: {
     borderRadius: radius.md,
     borderWidth: 1,
@@ -1274,6 +1241,33 @@ const styles = StyleSheet.create({
   sumBold: {
     ...typography.subtitle,
     fontWeight: '700',
+  },
+  askHint: {
+    ...typography.bodyMedium,
+    marginBottom: 2,
+  },
+  choiceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: 18,
+    borderWidth: 1.5,
+  },
+  choiceIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceTitle: {
+    ...typography.subtitle,
+    fontWeight: '700',
+  },
+  choiceSub: {
+    ...typography.caption,
+    marginTop: 2,
   },
   detailWrap: {
     gap: spacing.md,

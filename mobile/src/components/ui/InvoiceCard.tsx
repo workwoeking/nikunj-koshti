@@ -17,14 +17,14 @@ export function InvoiceCard({ invoice, onPress }: InvoiceCardProps) {
 
   const statusConfig: { label: string; variant: BadgeVariant } =
     invoice.status === 'cancelled'
-      ? { label: 'Cancelled', variant: 'danger' }
+      ? { label: 'CANCELLED', variant: 'danger' }
       : invoice.status === 'refunded'
-      ? { label: 'Refunded', variant: 'purple' }
-      : invoice.paymentStatus === 'paid'
-      ? { label: 'Paid', variant: 'success' }
-      : invoice.paymentStatus === 'partial'
-      ? { label: 'Partial', variant: 'warning' }
-      : { label: 'Unpaid', variant: 'danger' };
+      ? { label: 'REFUNDED', variant: 'purple' }
+      : invoice.balanceDue > 0
+      ? { label: 'PENDING', variant: 'danger' }
+      : invoice.paymentMode === 'upi'
+      ? { label: 'UPI', variant: 'primary' }
+      : { label: 'CASH', variant: 'success' };
 
   return (
     <TouchableOpacity

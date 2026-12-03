@@ -12,7 +12,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
   BarChart3,
-  Bell,
   ChevronRight,
   PackagePlus,
   ReceiptText,
@@ -37,13 +36,12 @@ export function DashboardScreen() {
   const rootNav =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { user, business } = useAuthStore();
-  const { sales, repairs, products, customers, payments, notifications } =
+  const { sales, repairs, products, customers, payments } =
     useBusinessStore();
 
   const [period, setPeriod] = useState<'today' | 'this_month'>('today');
 
   const todayISO = formatDateISO();
-  const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const pendingOverview = useMemo(
     () => computePendingPaymentsOverview({ customers, sales, repairs }),
@@ -116,18 +114,6 @@ export function DashboardScreen() {
           </View>
 
           <View style={styles.topActions}>
-            <TouchableOpacity
-              onPress={() => rootNav.navigate('Notifications')}
-              activeOpacity={0.8}
-              style={[
-                styles.iconPill,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Bell size={18} color={colors.textPrimary} />
-              {unreadCount > 0 ? <View style={styles.unreadDot} /> : null}
-            </TouchableOpacity>
-
             <TouchableOpacity
               onPress={() => rootNav.navigate('BusinessProfile')}
               activeOpacity={0.8}
@@ -440,23 +426,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  iconPill: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unreadDot: {
-    position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#F04438',
   },
   avatarPill: {
     width: 40,

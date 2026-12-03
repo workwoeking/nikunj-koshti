@@ -155,7 +155,7 @@ export function PaymentsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <CustomHeader
-        title="Pending & Payments"
+        title="Payments"
         subtitle={`${pendingOverview.customersWithDueCount} customer(s) due • ${formatINR(pendingOverview.totalPendingAmount)}`}
         onBack={() => navigation.goBack()}
         rightAccessory={

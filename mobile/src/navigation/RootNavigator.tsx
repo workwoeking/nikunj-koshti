@@ -30,7 +30,6 @@ import { PurchasesScreen } from '../screens/purchases/PurchasesScreen';
 import { PaymentsScreen } from '../screens/payments/PaymentsScreen';
 import { ExpensesScreen } from '../screens/expenses/ExpensesScreen';
 import { ReportsScreen } from '../screens/reports/ReportsScreen';
-import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { BusinessProfileScreen } from '../screens/settings/BusinessProfileScreen';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import type {
@@ -122,7 +121,6 @@ export function RootNavigator() {
           <AppStack.Screen name="Payments" component={PaymentsScreen} />
           <AppStack.Screen name="Expenses" component={ExpensesScreen} />
           <AppStack.Screen name="Reports" component={ReportsScreen} />
-          <AppStack.Screen name="Settings" component={SettingsScreen} />
           <AppStack.Screen
             name="BusinessProfile"
             component={BusinessProfileScreen}

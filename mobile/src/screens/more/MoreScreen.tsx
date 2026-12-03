@@ -15,8 +15,8 @@ import {
   Cloud,
   CreditCard,
   LogOut,
+  Moon,
   Receipt,
-  Settings,
   ShoppingBag,
   Truck,
   Users,
@@ -32,7 +32,7 @@ import type { AppStackParamList } from '../../navigation/types';
 type MenuRoute = keyof Omit<AppStackParamList, 'MainTabs' | 'Notifications'>;
 
 export function MoreScreen() {
-  const { colors } = useAppTheme();
+  const { colors, isDark, toggleTheme } = useAppTheme();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { business, user, logout } = useAuthStore();
@@ -106,12 +106,6 @@ export function MoreScreen() {
         icon: <Building2 size={18} color={colors.secondaryBlue} />,
         bg: colors.primarySoft,
       },
-      {
-        title: 'Settings & Printer',
-        route: 'Settings',
-        icon: <Settings size={18} color={colors.textPrimary} />,
-        bg: colors.borderSubtle,
-      },
     ];
 
   return (
@@ -119,6 +113,21 @@ export function MoreScreen() {
       <CustomHeader
         title="Menu"
         subtitle={business?.name || 'Printer Business Pro'}
+        rightAccessory={
+          <TouchableOpacity
+            onPress={toggleTheme}
+            style={[
+              styles.syncIcon,
+              {
+                backgroundColor: isDark
+                  ? colors.primarySoft
+                  : colors.borderSubtle,
+              },
+            ]}
+          >
+            <Moon size={18} color={colors.primary} />
+          </TouchableOpacity>
+        }
       />
 
       <ScrollView contentContainerStyle={styles.content}>

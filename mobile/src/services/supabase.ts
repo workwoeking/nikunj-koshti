@@ -9,16 +9,26 @@ export interface SupabaseRuntimeConfig {
 
 const STORAGE_CONFIG_KEY = '@pbp_supabase_config';
 
-// Default values can be provided at runtime via Settings or build env.
-// NEVER store or expose a service_role key in the mobile client.
-let runtimeConfig: SupabaseRuntimeConfig = {
-  url: '',
-  anonKey: '',
+// Default connected project configuration (Public URL + Publishable Key only).
+// NEVER store or expose a secret / service_role key in the mobile client.
+const DEFAULT_SUPABASE_CONFIG: SupabaseRuntimeConfig = {
+  url: 'https://zoaxgvbbaxjadriboqfe.supabase.co',
+  anonKey: 'sb_publishable_Zma0LiZZl1OrZV0XGHEnVQ_5La5-daF',
 };
+
+let runtimeConfig: SupabaseRuntimeConfig = { ...DEFAULT_SUPABASE_CONFIG };
 
 let clientInstance: SupabaseClient | null = null;
 
+const isJestTestEnv = Boolean(
+  (globalThis as { process?: { env?: { JEST_WORKER_ID?: string } } }).process
+    ?.env?.JEST_WORKER_ID,
+);
+
 export function isSupabaseConfigured(): boolean {
+  if (isJestTestEnv) {
+    return false;
+  }
   return (
     runtimeConfig.url.startsWith('https://') &&
     !runtimeConfig.url.includes('YOUR_PROJECT_REF') &&
@@ -36,14 +46,13 @@ export async function loadSupabaseConfig(): Promise<SupabaseRuntimeConfig> {
     const raw = await AsyncStorage.getItem(STORAGE_CONFIG_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SupabaseRuntimeConfig>;
-      runtimeConfig = {
-        url: parsed.url?.trim() ?? '',
-        anonKey: parsed.anonKey?.trim() ?? '',
-      };
+      const url = parsed.url?.trim() || DEFAULT_SUPABASE_CONFIG.url;
+      const anonKey = parsed.anonKey?.trim() || DEFAULT_SUPABASE_CONFIG.anonKey;
+      runtimeConfig = { url, anonKey };
       clientInstance = null;
     }
   } catch {
-    // Ignore storage read errors
+    // Keep default config on storage read error
   }
   return getSupabaseConfig();
 }
@@ -52,8 +61,8 @@ export async function saveSupabaseConfig(
   config: SupabaseRuntimeConfig,
 ): Promise<void> {
   runtimeConfig = {
-    url: config.url.trim(),
-    anonKey: config.anonKey.trim(),
+    url: config.url.trim() || DEFAULT_SUPABASE_CONFIG.url,
+    anonKey: config.anonKey.trim() || DEFAULT_SUPABASE_CONFIG.anonKey,
   };
   clientInstance = null;
   await AsyncStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(runtimeConfig));

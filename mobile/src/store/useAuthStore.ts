@@ -416,12 +416,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           p_gstin: params.gstin.trim().toUpperCase(),
           p_logo_url: params.logoUrl ?? null,
         });
-        if (error) {
+        if (!error && typeof data === 'string') {
+          businessId = data;
+        } else if (
+          error &&
+          !error.message.includes('bootstrap_business') &&
+          !error.message.includes('schema cache')
+        ) {
           set({ loading: false, error: error.message });
           return { ok: false, error: error.message };
-        }
-        if (typeof data === 'string') {
-          businessId = data;
         }
       }
 

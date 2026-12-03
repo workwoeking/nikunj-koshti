@@ -9,7 +9,7 @@ export type MainTabParamList = {
   Home: undefined;
   Billing: { openNewBill?: boolean } | undefined;
   Repair: { openNewJob?: boolean } | undefined;
-  Stock: { openAddProduct?: boolean } | undefined;
+  Menu: { openCreateItem?: boolean } | undefined;
   More: undefined;
 };
 

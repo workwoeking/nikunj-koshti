@@ -22,7 +22,7 @@ import { BusinessRegistrationScreen } from '../screens/auth/BusinessRegistration
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { BillingScreen } from '../screens/billing/BillingScreen';
 import { RepairScreen } from '../screens/repair/RepairScreen';
-import { StockScreen } from '../screens/stock/StockScreen';
+import { MenuScreen } from '../screens/stock/StockScreen';
 import { MoreScreen } from '../screens/more/MoreScreen';
 import { CustomersScreen } from '../screens/customers/CustomersScreen';
 import { SuppliersScreen } from '../screens/suppliers/SuppliersScreen';
@@ -57,7 +57,7 @@ function MainTabNavigator() {
       <Tab.Screen name="Home" component={DashboardScreen} />
       <Tab.Screen name="Billing" component={BillingScreen} />
       <Tab.Screen name="Repair" component={RepairScreen} />
-      <Tab.Screen name="Stock" component={StockScreen} />
+      <Tab.Screen name="Menu" component={MenuScreen} />
       <Tab.Screen name="More" component={MoreScreen} />
     </Tab.Navigator>
   );

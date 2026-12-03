@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { ArrowDownCircle, ArrowUpCircle, Plus } from 'lucide-react-native';
+import { Plus, Trash2 } from 'lucide-react-native';
 import {
   CustomHeader,
   CustomInput,
@@ -20,225 +20,173 @@ import {
   SecondaryButton,
 } from '../../components/ui';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { radius, shadows, spacing, typography } from '../../theme/tokens';
-import {
-  PRODUCT_CATEGORIES,
-  useBusinessStore,
-} from '../../store/useBusinessStore';
+import { radius, spacing, typography } from '../../theme/tokens';
+import { useBusinessStore } from '../../store/useBusinessStore';
 import type { Product } from '../../types/models';
-import { formatDisplayDate, formatINR } from '../../utils/formatters';
 import type { MainTabParamList } from '../../navigation/types';
 
-export function StockScreen() {
+const MENU_CATEGORIES = [
+  'Printers',
+  'Toner & Ink',
+  'Cartridges',
+  'Repair Service',
+  'Accessories',
+  'Spare Parts',
+  'Cables',
+  'Paper',
+  'Other',
+] as const;
+
+const GST_OPTIONS = ['0', '5', '12', '18', '28'];
+
+export function MenuScreen() {
   const { colors } = useAppTheme();
-  const route = useRoute<RouteProp<MainTabParamList, 'Stock'>>();
-  const {
-    products,
-    stockMovements,
-    addProduct,
-    adjustStock,
-  } = useBusinessStore();
+  const route = useRoute<RouteProp<MainTabParamList, 'Menu'>>();
+  const { products, addProduct, updateProduct, deleteProduct } =
+    useBusinessStore();
 
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
-  const [addOpen, setAddOpen] = useState(false);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(
-    null,
-  );
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Product | null>(null);
 
-  // Add Product fields
+  // Simple Item Create / Edit Form
   const [name, setName] = useState('');
-  const [sku, setSku] = useState('');
-  const [barcode, setBarcode] = useState('');
-  const [brand, setBrand] = useState('');
-  const [model, setModel] = useState('');
-  const [category, setCategory] = useState<string>(PRODUCT_CATEGORIES[0]);
-  const [purchasePrice, setPurchasePrice] = useState('');
-  const [sellingPrice, setSellingPrice] = useState('');
+  const [price, setPrice] = useState('');
+  const [category, setCategory] = useState<string>(MENU_CATEGORIES[0]);
   const [gstRate, setGstRate] = useState('18');
-  const [hsnCode, setHsnCode] = useState('8443');
-  const [openingStock, setOpeningStock] = useState('0');
-  const [minStock, setMinStock] = useState('5');
-
-  // Stock adjustment state
-  const [adjustQty, setAdjustQty] = useState('');
-  const [adjustNote, setAdjustNote] = useState('');
+  const [code, setCode] = useState('');
 
   useEffect(() => {
-    if (route.params?.openAddProduct) {
-      setAddOpen(true);
+    if (route.params?.openCreateItem) {
+      openCreateModal();
     }
-  }, [route.params?.openAddProduct]);
+  }, [route.params?.openCreateItem]);
 
-  const selectedProduct: Product | null = useMemo(
-    () => products.find(p => p.id === selectedProductId) ?? null,
-    [products, selectedProductId],
+  const activeItems = useMemo(
+    () => products.filter(p => p.isActive),
+    [products],
   );
 
-  const filteredProducts = useMemo(() => {
+  const dynamicCategories = useMemo(() => {
+    const customCats = activeItems
+      .map(i => i.category)
+      .filter(Boolean)
+      .filter(c => !(MENU_CATEGORIES as readonly string[]).includes(c));
+    return ['All', ...MENU_CATEGORIES, ...Array.from(new Set(customCats))];
+  }, [activeItems]);
+
+  const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter(p => {
-      if (!p.isActive) {
-        return false;
-      }
-      if (categoryFilter !== 'All' && p.category !== categoryFilter) {
+    return activeItems.filter(item => {
+      if (categoryFilter !== 'All' && item.category !== categoryFilter) {
         return false;
       }
       if (!q) {
         return true;
       }
       return (
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.barcode.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q)
+        item.name.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.sku.toLowerCase().includes(q)
       );
     });
-  }, [products, query, categoryFilter]);
+  }, [activeItems, query, categoryFilter]);
 
-  const valuation = useMemo(() => {
-    let totalUnits = 0;
-    let totalCostValue = 0;
-    let lowStockCount = 0;
-    for (const p of products) {
-      if (!p.isActive) {
-        continue;
-      }
-      totalUnits += p.currentStock;
-      totalCostValue += p.currentStock * p.purchasePrice;
-      if (p.currentStock <= p.minStock) {
-        lowStockCount += 1;
-      }
-    }
-    return { totalUnits, totalCostValue, lowStockCount };
-  }, [products]);
-
-  const productHistory = useMemo(
-    () =>
-      selectedProduct
-        ? stockMovements.filter(m => m.productId === selectedProduct.id)
-        : [],
-    [stockMovements, selectedProduct],
-  );
-
-  const handleAddProduct = async () => {
-    if (!name.trim()) {
-      Alert.alert('Required', 'Product name is required.');
-      return;
-    }
-    await addProduct({
-      name: name.trim(),
-      sku: sku.trim() || `SKU-${Date.now().toString().slice(-4)}`,
-      barcode: barcode.trim(),
-      brand: brand.trim(),
-      model: model.trim(),
-      category,
-      purchasePrice: Number(purchasePrice) || 0,
-      sellingPrice: Number(sellingPrice) || 0,
-      gstRate: Number(gstRate) || 0,
-      hsnCode: hsnCode.trim(),
-      openingStock: Number(openingStock) || 0,
-      minStock: Number(minStock) || 5,
-    });
+  const openCreateModal = () => {
+    setEditingItem(null);
     setName('');
-    setSku('');
-    setBarcode('');
-    setBrand('');
-    setModel('');
-    setPurchasePrice('');
-    setSellingPrice('');
-    setOpeningStock('0');
-    setAddOpen(false);
+    setPrice('');
+    setCategory(MENU_CATEGORIES[0]);
+    setGstRate('18');
+    setCode('');
+    setModalOpen(true);
   };
 
-  const handleStockMove = async (type: 'stock_in' | 'stock_out') => {
-    if (!selectedProduct) {
+  const openEditModal = (item: Product) => {
+    setEditingItem(item);
+    setName(item.name);
+    setPrice(String(item.sellingPrice));
+    setCategory(item.category || MENU_CATEGORIES[0]);
+    setGstRate(String(item.gstRate));
+    setCode(item.sku);
+    setModalOpen(true);
+  };
+
+  const handleSaveItem = async () => {
+    const trimmedName = name.trim();
+    const numericPrice = Number(price);
+
+    if (!trimmedName) {
+      Alert.alert('Required', 'Please enter item name.');
       return;
     }
-    const qty = Number(adjustQty);
-    if (!qty || qty <= 0) {
-      Alert.alert('Invalid Quantity', 'Enter a positive quantity.');
+    if (Number.isNaN(numericPrice) || numericPrice < 0 || price.trim() === '') {
+      Alert.alert('Required', 'Please enter a valid item price.');
       return;
     }
-    const res = await adjustStock({
-      productId: selectedProduct.id,
-      movementType: type,
-      quantity: qty,
-      note: adjustNote,
-    });
-    if (!res.ok) {
-      Alert.alert('Stock Restriction', res.error ?? 'Adjustment failed.');
+
+    if (editingItem) {
+      await updateProduct(editingItem.id, {
+        name: trimmedName,
+        sellingPrice: numericPrice,
+        category: category.trim() || 'General',
+        gstRate: Number(gstRate) || 0,
+        sku: code.trim() || editingItem.sku,
+      });
+    } else {
+      await addProduct({
+        name: trimmedName,
+        sku: code.trim() || `ITM-${Date.now().toString().slice(-4)}`,
+        barcode: '',
+        brand: '',
+        model: '',
+        category: category.trim() || 'General',
+        purchasePrice: 0,
+        sellingPrice: numericPrice,
+        gstRate: Number(gstRate) || 0,
+        hsnCode: '',
+        openingStock: 999999,
+        minStock: 0,
+      });
+    }
+
+    setModalOpen(false);
+    setEditingItem(null);
+  };
+
+  const handleDeleteItem = async () => {
+    if (!editingItem) {
       return;
     }
-    setAdjustQty('');
-    setAdjustNote('');
+    await deleteProduct(editingItem.id);
+    setModalOpen(false);
+    setEditingItem(null);
   };
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <CustomHeader
-        title="Inventory & Stock"
-        subtitle={`${products.length} SKU(s) • Value ${formatINR(valuation.totalCostValue)}`}
+        title="Items Menu"
+        subtitle={`${activeItems.length} item(s) in menu`}
         rightAccessory={
           <TouchableOpacity
-            onPress={() => setAddOpen(true)}
+            onPress={openCreateModal}
             style={[styles.addBtn, { backgroundColor: colors.primary }]}
           >
-            <Plus size={16} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>Add Item</Text>
+            <Plus size={16} color={colors.textInverse} />
+            <Text style={[styles.addBtnText, { color: colors.textInverse }]}>
+              Create Item
+            </Text>
           </TouchableOpacity>
         }
       />
 
       <View style={styles.controls}>
-        {/* Stock Summary Strip */}
-        <View
-          style={[
-            styles.valCard,
-            shadows.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.valCol}>
-            <Text style={[styles.valLabel, { color: colors.textSecondary }]}>
-              Total Stock
-            </Text>
-            <Text style={[styles.valNum, { color: colors.textPrimary }]}>
-              {valuation.totalUnits}
-            </Text>
-          </View>
-          <View style={styles.valCol}>
-            <Text style={[styles.valLabel, { color: colors.textSecondary }]}>
-              Valuation
-            </Text>
-            <Text style={[styles.valNum, { color: colors.primary }]}>
-              {formatINR(valuation.totalCostValue)}
-            </Text>
-          </View>
-          <View style={styles.valCol}>
-            <Text style={[styles.valLabel, { color: colors.textSecondary }]}>
-              Low Stock
-            </Text>
-            <Text
-              style={[
-                styles.valNum,
-                {
-                  color:
-                    valuation.lowStockCount > 0
-                      ? colors.warning
-                      : colors.success,
-                },
-              ]}
-            >
-              {valuation.lowStockCount}
-            </Text>
-          </View>
-        </View>
-
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="Search product, SKU, barcode, brand..."
+          placeholder="Search menu item or category..."
         />
 
         <ScrollView
@@ -246,7 +194,7 @@ export function StockScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {['All', ...PRODUCT_CATEGORIES].map(cat => {
+          {dynamicCategories.map(cat => {
             const active = categoryFilter === cat;
             return (
               <TouchableOpacity
@@ -263,7 +211,9 @@ export function StockScreen() {
                 <Text
                   style={[
                     styles.chipText,
-                    { color: active ? colors.textInverse : colors.textSecondary },
+                    {
+                      color: active ? colors.textInverse : colors.textSecondary,
+                    },
                   ]}
                 >
                   {cat}
@@ -275,279 +225,149 @@ export function StockScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.listContent}>
-        {filteredProducts.length === 0 ? (
+        {filteredItems.length === 0 ? (
           <EmptyState
-            title="No Products in Inventory"
-            description="Add printers, ink bottles, toners, cartridges, cables, and spare parts to track real-time stock."
-            actionLabel="Add First Product"
-            onAction={() => setAddOpen(true)}
+            title="Menu is Empty"
+            description="Create your products & repair service items here so you can add them to bills in one tap."
+            actionLabel="+ Create First Item"
+            onAction={openCreateModal}
           />
         ) : (
-          filteredProducts.map(product => (
+          filteredItems.map(item => (
             <ProductCard
-              key={product.id}
-              product={product}
-              onPress={() => setSelectedProductId(product.id)}
+              key={item.id}
+              product={item}
+              onPress={() => openEditModal(item)}
             />
           ))
         )}
       </ScrollView>
 
-      {/* Add Product Modal */}
+      {/* Clean Item Create / Edit Modal */}
       <CustomModal
-        visible={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Add New Product"
-        subtitle="Printers, consumables & spare parts"
-        footer={<PrimaryButton title="Save Product" onPress={handleAddProduct} />}
+        visible={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingItem ? 'Edit Menu Item' : 'Create Menu Item'}
+        subtitle="Add product or service to your billing menu"
+        footer={
+          <View style={styles.footerStack}>
+            <PrimaryButton
+              title={editingItem ? 'Update Item' : 'Save Item to Menu'}
+              onPress={handleSaveItem}
+            />
+            {editingItem ? (
+              <SecondaryButton
+                title="Remove Item"
+                tone="danger"
+                leftIcon={<Trash2 size={16} color={colors.danger} />}
+                onPress={handleDeleteItem}
+              />
+            ) : null}
+          </View>
+        }
       >
         <CustomInput
-          label="Product Name"
+          label="Item / Service Name"
           required
           value={name}
           onChangeText={setName}
-          placeholder="Epson EcoTank L3250 / HP 12A Toner"
+          placeholder="e.g. HP 12A Toner Refill / Epson L3250"
+        />
+
+        <CustomInput
+          label="Price (₹)"
+          required
+          value={price}
+          onChangeText={setPrice}
+          keyboardType="numeric"
+          placeholder="e.g. 450"
         />
 
         <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-          Category
+          Select Category
         </Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {PRODUCT_CATEGORIES.map(cat => (
-            <TouchableOpacity
-              key={cat}
-              onPress={() => setCategory(cat)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor:
-                    category === cat ? colors.primary : colors.background,
-                  borderColor:
-                    category === cat ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text
+          {MENU_CATEGORIES.map(cat => {
+            const selected = category === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                onPress={() => setCategory(cat)}
                 style={[
-                  styles.chipText,
-                  { color: category === cat ? colors.textInverse : colors.textPrimary },
+                  styles.chip,
+                  {
+                    backgroundColor: selected
+                      ? colors.primary
+                      : colors.background,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
                 ]}
               >
-                {cat}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Brand"
-              value={brand}
-              onChangeText={setBrand}
-              placeholder="HP / Epson / Canon"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Model"
-              value={model}
-              onChangeText={setModel}
-              placeholder="L3250 / Q2612A"
-            />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <CustomInput
-              label="SKU"
-              value={sku}
-              onChangeText={setSku}
-              placeholder="EPS-L3250"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Barcode"
-              value={barcode}
-              onChangeText={setBarcode}
-              placeholder="8901234567890"
-            />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Purchase Price (₹)"
-              value={purchasePrice}
-              onChangeText={setPurchasePrice}
-              keyboardType="numeric"
-              placeholder="12500"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Selling Price (₹)"
-              value={sellingPrice}
-              onChangeText={setSellingPrice}
-              keyboardType="numeric"
-              placeholder="14999"
-            />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <CustomInput
-              label="GST Rate (%)"
-              value={gstRate}
-              onChangeText={setGstRate}
-              keyboardType="numeric"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="HSN Code"
-              value={hsnCode}
-              onChangeText={setHsnCode}
-            />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Opening Stock"
-              value={openingStock}
-              onChangeText={setOpeningStock}
-              keyboardType="numeric"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Minimum Stock Alert"
-              value={minStock}
-              onChangeText={setMinStock}
-              keyboardType="numeric"
-            />
-          </View>
-        </View>
-      </CustomModal>
-
-      {/* Product Detail & Stock Movements Modal */}
-      <CustomModal
-        visible={Boolean(selectedProduct)}
-        onClose={() => setSelectedProductId(null)}
-        title={selectedProduct?.name ?? 'Product'}
-        subtitle={
-          selectedProduct
-            ? `Current Stock: ${selectedProduct.currentStock} • Selling: ${formatINR(selectedProduct.sellingPrice)}`
-            : undefined
-        }
-      >
-        {selectedProduct ? (
-          <View style={styles.detailWrap}>
-            <View
-              style={[
-                styles.infoBox,
-                { backgroundColor: colors.background, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                SKU: {selectedProduct.sku} • HSN: {selectedProduct.hsnCode} •
-                GST {selectedProduct.gstRate}%
-              </Text>
-              <Text style={[styles.meta, { color: colors.textPrimary }]}>
-                Purchase: {formatINR(selectedProduct.purchasePrice)} | Selling:{' '}
-                {formatINR(selectedProduct.sellingPrice)}
-              </Text>
-            </View>
-
-            <CustomInput
-              label="Quantity for Stock In / Stock Out"
-              value={adjustQty}
-              onChangeText={setAdjustQty}
-              keyboardType="numeric"
-              placeholder="5"
-            />
-            <CustomInput
-              label="Reason / Note"
-              value={adjustNote}
-              onChangeText={setAdjustNote}
-              placeholder="New shipment received / damaged item"
-            />
-
-            <View style={styles.row}>
-              <View style={styles.flex}>
-                <PrimaryButton
-                  title="Stock In (+)"
-                  variant="success"
-                  leftIcon={<ArrowUpCircle size={16} color="#FFFFFF" />}
-                  onPress={() => handleStockMove('stock_in')}
-                />
-              </View>
-              <View style={styles.flex}>
-                <SecondaryButton
-                  title="Stock Out (-)"
-                  tone="danger"
-                  leftIcon={<ArrowDownCircle size={16} color={colors.danger} />}
-                  onPress={() => handleStockMove('stock_out')}
-                />
-              </View>
-            </View>
-
-            <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-              Stock Movement History ({productHistory.length})
-            </Text>
-            {productHistory.length === 0 ? (
-              <Text style={[styles.meta, { color: colors.textMuted }]}>
-                No stock movements recorded yet.
-              </Text>
-            ) : (
-              productHistory.slice(0, 15).map(m => (
-                <View
-                  key={m.id}
+                <Text
                   style={[
-                    styles.moveRow,
-                    { borderBottomColor: colors.borderSubtle },
+                    styles.chipText,
+                    {
+                      color: selected ? colors.textInverse : colors.textPrimary,
+                    },
                   ]}
                 >
-                  <View style={styles.flex}>
-                    <Text style={[styles.meta, { color: colors.textPrimary }]}>
-                      {m.movementType.replace(/_/g, ' ').toUpperCase()} —{' '}
-                      {m.note}
-                    </Text>
-                    <Text style={[styles.metaSmall, { color: colors.textMuted }]}>
-                      {formatDisplayDate(m.createdAt)} • {m.previousStock} →{' '}
-                      {m.newStock}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.delta,
-                      {
-                        color:
-                          m.quantityChange >= 0
-                            ? colors.success
-                            : colors.danger,
-                      },
-                    ]}
-                  >
-                    {m.quantityChange >= 0
-                      ? `+${m.quantityChange}`
-                      : m.quantityChange}
-                  </Text>
-                </View>
-              ))
-            )}
-          </View>
-        ) : null}
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        <CustomInput
+          label="Or Custom Category"
+          value={category}
+          onChangeText={setCategory}
+          placeholder="Type category name"
+        />
+
+        <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+          GST Rate (%)
+        </Text>
+        <View style={styles.gstRow}>
+          {GST_OPTIONS.map(rate => {
+            const active = gstRate === rate;
+            return (
+              <TouchableOpacity
+                key={rate}
+                onPress={() => setGstRate(rate)}
+                style={[
+                  styles.gstChip,
+                  {
+                    backgroundColor: active
+                      ? colors.primary
+                      : colors.background,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: active ? colors.textInverse : colors.textPrimary },
+                  ]}
+                >
+                  {rate}%
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <CustomInput
+          label="Item Code (Optional)"
+          value={code}
+          onChangeText={setCode}
+          placeholder="e.g. TNR-12A"
+        />
       </CustomModal>
     </View>
   );
@@ -555,7 +375,6 @@ export function StockScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -566,7 +385,6 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     ...typography.caption,
-    color: '#FFFFFF',
     fontWeight: '700',
   },
   controls: {
@@ -574,19 +392,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
-  valCard: {
-    flexDirection: 'row',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-  },
-  valCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-  },
-  valLabel: { ...typography.micro },
-  valNum: { ...typography.subtitle, fontWeight: '700' },
   filterRow: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -598,38 +403,30 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
   },
-  chipText: { ...typography.micro },
+  chipText: {
+    ...typography.micro,
+  },
   listContent: {
     padding: spacing.lg,
     gap: spacing.md,
     paddingBottom: 115,
   },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
   sectionLabel: {
     ...typography.caption,
     fontWeight: '700',
   },
-  detailWrap: { gap: spacing.md },
-  infoBox: {
+  gstRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  gstChip: {
+    flex: 1,
+    paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    padding: spacing.md,
-    gap: 4,
-  },
-  meta: { ...typography.caption, fontWeight: '600' },
-  metaSmall: { ...typography.micro },
-  moveRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
   },
-  delta: {
-    ...typography.subtitle,
-    fontWeight: '700',
+  footerStack: {
+    gap: spacing.sm,
   },
 });

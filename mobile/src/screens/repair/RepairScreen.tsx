@@ -747,7 +747,7 @@ export function RepairScreen() {
                       ]}
                     >
                       <Text style={[styles.chipText, { color: colors.primary }]}>
-                        {p.name} ({p.currentStock})
+                        {p.name} ({formatINR(p.sellingPrice)})
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -779,7 +779,7 @@ export function RepairScreen() {
               </View>
             </View>
             <SecondaryButton
-              title="+ Add Spare Part (Auto-Deduct Stock)"
+              title="+ Add Spare Part"
               onPress={handleAddSparePart}
             />
 

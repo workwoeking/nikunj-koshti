@@ -51,6 +51,9 @@ describe('End-to-End Store Workflows (Auth, Billing, Stock, Repair, Purchase)', 
   it('prevents negative stock, deducts on sale, restores on cancel, and tracks repair parts', async () => {
     const biz = useBusinessStore.getState();
     await biz.loadBusinessData('biz-qa-1');
+    await useBusinessStore
+      .getState()
+      .updateSettings({ allowNegativeStock: false });
 
     const product = await useBusinessStore.getState().addProduct({
       name: 'HP 12A Toner Cartridge',

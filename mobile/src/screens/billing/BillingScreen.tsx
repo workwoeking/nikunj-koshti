@@ -646,14 +646,14 @@ export function BillingScreen() {
           </View>
         </View>
 
-        {/* Add Product from Inventory */}
+        {/* Select Item from Menu */}
         <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-          Add Products (Search Name / SKU / Barcode)
+          Select from Menu
         </Text>
         <SearchBar
           value={itemSearch}
           onChangeText={setItemSearch}
-          placeholder="Search stock or barcode..."
+          placeholder="Search menu item..."
         />
         <View style={styles.pickerList}>
           {matchingProducts.map(p => (
@@ -673,7 +673,7 @@ export function BillingScreen() {
                   {p.name}
                 </Text>
                 <Text style={[styles.pickMeta, { color: colors.textSecondary }]}>
-                  {formatINR(p.sellingPrice)} • Stock: {p.currentStock} • GST{' '}
+                  {formatINR(p.sellingPrice)} • {p.category || 'Menu'} • GST{' '}
                   {p.gstRate}%
                 </Text>
               </View>

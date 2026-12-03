@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Package } from 'lucide-react-native';
 import type { Product } from '../../types/models';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { radius, shadows, spacing, typography } from '../../theme/tokens';
+import { shadows, spacing, typography } from '../../theme/tokens';
 import { formatINR } from '../../utils/formatters';
 import { StatusBadge } from './StatusBadge';
 
@@ -19,9 +19,6 @@ export function ProductCard({
   actionButton,
 }: ProductCardProps) {
   const { colors } = useAppTheme();
-  const isOutOfStock = product.currentStock <= 0;
-  const isLowStock =
-    !isOutOfStock && product.currentStock <= product.minStock;
 
   return (
     <TouchableOpacity
@@ -51,34 +48,22 @@ export function ProductCard({
           >
             {product.name}
           </Text>
-          <Text
-            numberOfLines={1}
-            style={[styles.meta, { color: colors.textSecondary }]}
-          >
-            {[product.brand, product.category, product.sku]
-              .filter(Boolean)
-              .join(' • ')}
-          </Text>
-          <View style={styles.bottomRow}>
-            <Text style={[styles.price, { color: colors.primary }]}>
-              {formatINR(product.sellingPrice)}
-            </Text>
-            <StatusBadge
-              label={
-                isOutOfStock
-                  ? 'Out of Stock'
-                  : isLowStock
-                  ? `Low: ${product.currentStock}`
-                  : `Stock: ${product.currentStock}`
-              }
-              variant={
-                isOutOfStock ? 'danger' : isLowStock ? 'warning' : 'success'
-              }
-            />
+          <View style={styles.metaRow}>
+            <StatusBadge label={product.category || 'General'} variant="primary" />
+            {product.gstRate > 0 ? (
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                GST {product.gstRate}%
+              </Text>
+            ) : null}
           </View>
         </View>
 
-        {actionButton ? <View style={styles.action}>{actionButton}</View> : null}
+        <View style={styles.rightCol}>
+          <Text style={[styles.price, { color: colors.primary }]}>
+            {formatINR(product.sellingPrice)}
+          </Text>
+          {actionButton ? actionButton : null}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -86,7 +71,7 @@ export function ProductCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
+    borderRadius: 18,
     borderWidth: 1,
     padding: spacing.md,
   },
@@ -98,31 +83,31 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: radius.md,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   info: {
     flex: 1,
-    gap: 4,
+    gap: 5,
   },
   name: {
     ...typography.subtitle,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   meta: {
     ...typography.caption,
   },
-  bottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 2,
+  rightCol: {
+    alignItems: 'flex-end',
+    gap: 4,
   },
   price: {
-    ...typography.subtitle,
-    fontWeight: '700',
-  },
-  action: {
-    marginLeft: spacing.xs,
+    ...typography.h3,
+    fontWeight: '800',
   },
 });

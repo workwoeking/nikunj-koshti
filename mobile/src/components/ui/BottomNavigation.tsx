@@ -29,7 +29,7 @@ function renderTabIcon(routeName: string, color: string, focused: boolean) {
       return <ReceiptText size={size} color={color} />;
     case 'Repair':
       return <Wrench size={size} color={color} />;
-    case 'Stock':
+    case 'Menu':
       return <Boxes size={size} color={color} />;
     default:
       return <LayoutGrid size={size} color={color} />;

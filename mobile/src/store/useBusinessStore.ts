@@ -79,7 +79,7 @@ function defaultSettings(businessId: string): BusinessSettings {
       'Goods once sold will not be taken back. Repair warranty applies to replaced parts only.',
     defaultGstRate: 18,
     defaultInvoiceType: 'gst',
-    allowNegativeStock: false,
+    allowNegativeStock: true,
     currencyCode: 'INR',
     dateFormat: 'DD/MM/YYYY',
     printerPaperSize: '80mm',
@@ -144,6 +144,7 @@ export interface BusinessState extends PersistedBusinessData {
     >,
   ) => Promise<Product>;
   updateProduct: (id: string, patch: Partial<Product>) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
   adjustStock: (params: {
     productId: string;
     movementType: Extract<
@@ -552,6 +553,15 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
     set(state => ({
       products: state.products.map(p =>
         p.id === id ? { ...p, ...patch, syncState: 'pending' } : p,
+      ),
+    }));
+    await persistCurrent(get());
+  },
+
+  deleteProduct: async id => {
+    set(state => ({
+      products: state.products.map(p =>
+        p.id === id ? { ...p, isActive: false, syncState: 'pending' } : p,
       ),
     }));
     await persistCurrent(get());

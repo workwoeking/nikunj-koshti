@@ -63,9 +63,7 @@ export function DashboardScreen() {
     const activeRepairs = repairs.filter(
       r => !['delivered', 'cancelled'].includes(r.status),
     ).length;
-    const lowStock = products.filter(
-      p => p.isActive && p.currentStock <= p.minStock,
-    ).length;
+    const menuItemsCount = products.filter(p => p.isActive).length;
     const activeCustomers = customers.filter(c => !c.isArchived).length;
 
     return {
@@ -73,7 +71,7 @@ export function DashboardScreen() {
       periodCollection,
       pendingDue,
       activeRepairs,
-      lowStock,
+      menuItemsCount,
       activeCustomers,
     };
   }, [sales, repairs, products, customers, payments, period]);
@@ -213,10 +211,10 @@ export function DashboardScreen() {
               onPress: () => tabNav.navigate('Repair', { openNewJob: true }),
             },
             {
-              label: 'Add Stock',
+              label: 'Create Item',
               icon: <PackagePlus size={20} color={colors.success} />,
               bg: colors.successSoft,
-              onPress: () => tabNav.navigate('Stock', { openAddProduct: true }),
+              onPress: () => tabNav.navigate('Menu', { openCreateItem: true }),
             },
             {
               label: 'Reports',
@@ -277,22 +275,14 @@ export function DashboardScreen() {
           />
 
           <TouchableOpacity
-            onPress={() => tabNav.navigate('Stock')}
+            onPress={() => tabNav.navigate('Menu')}
             style={styles.stripCol}
           >
-            <Text
-              style={[
-                styles.stripNum,
-                {
-                  color:
-                    summary.lowStock > 0 ? colors.warning : colors.success,
-                },
-              ]}
-            >
-              {summary.lowStock}
+            <Text style={[styles.stripNum, { color: colors.success }]}>
+              {summary.menuItemsCount}
             </Text>
             <Text style={[styles.stripLabel, { color: colors.textSecondary }]}>
-              Low Stock
+              Menu Items
             </Text>
           </TouchableOpacity>
 

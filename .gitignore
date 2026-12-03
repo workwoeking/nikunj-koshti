@@ -1,0 +1,49 @@
+# Dependencies
+**/node_modules/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+
+# Android / Gradle / Native builds
+**/build/
+**/.gradle/
+**/.idea/
+**/.cxx/
+**/.kotlin/
+**/local.properties
+*.iml
+*.hprof
+*.keystore
+!**/debug.keystore
+
+# iOS / Xcode / CocoaPods
+**/Pods/
+**/DerivedData/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.xcuserstate
+**/.xcode.env.local
+
+# Metro / Bundle / Testing
+*.jsbundle
+.metro-health-check*
+**/coverage/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db

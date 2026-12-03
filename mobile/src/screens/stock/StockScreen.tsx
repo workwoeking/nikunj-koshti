@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
   listContent: {
     padding: spacing.lg,
     gap: spacing.md,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: 115,
   },
   row: {
     flexDirection: 'row',

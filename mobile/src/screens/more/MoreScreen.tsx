@@ -29,6 +29,8 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import type { AppStackParamList } from '../../navigation/types';
 
+type MenuRoute = keyof Omit<AppStackParamList, 'MainTabs' | 'Notifications'>;
+
 export function MoreScreen() {
   const { colors } = useAppTheme();
   const navigation =
@@ -38,74 +40,72 @@ export function MoreScreen() {
 
   const pendingCount = syncQueue.filter(q => q.status === 'pending').length;
 
-  const menuItems: Array<{
+  const operationsGroup: Array<{
     title: string;
-    subtitle: string;
-    route: keyof Omit<AppStackParamList, 'MainTabs' | 'Notifications'>;
+    route: MenuRoute;
     icon: React.ReactNode;
     bg: string;
   }> = [
     {
       title: 'Customers',
-      subtitle: 'Directory, ledgers & dues',
       route: 'Customers',
-      icon: <Users size={20} color={colors.primary} />,
+      icon: <Users size={18} color={colors.primary} />,
       bg: colors.primarySoft,
     },
     {
       title: 'Suppliers',
-      subtitle: 'Vendors, payables & GSTIN',
       route: 'Suppliers',
-      icon: <Truck size={20} color={colors.secondaryBlue} />,
+      icon: <Truck size={18} color={colors.secondaryBlue} />,
       bg: colors.primarySoft,
-    },
-    {
-      title: 'Payments',
-      subtitle: 'Customer receipts & supplier payouts',
-      route: 'Payments',
-      icon: <CreditCard size={20} color={colors.success} />,
-      bg: colors.successSoft,
     },
     {
       title: 'Purchases',
-      subtitle: 'Stock inward & supplier bills',
       route: 'Purchases',
-      icon: <ShoppingBag size={20} color={colors.purple} />,
+      icon: <ShoppingBag size={18} color={colors.purple} />,
       bg: colors.purpleSoft,
+    },
+    {
+      title: 'Payments',
+      route: 'Payments',
+      icon: <CreditCard size={18} color={colors.success} />,
+      bg: colors.successSoft,
     },
     {
       title: 'Expenses',
-      subtitle: 'Shop rent, salary, tools & utility',
       route: 'Expenses',
-      icon: <Receipt size={20} color={colors.warning} />,
+      icon: <Receipt size={18} color={colors.warning} />,
       bg: colors.warningSoft,
     },
     {
+      title: 'Technicians',
+      route: 'Technicians',
+      icon: <Wrench size={18} color={colors.purple} />,
+      bg: colors.purpleSoft,
+    },
+  ];
+
+  const systemGroup: Array<{
+    title: string;
+    route: MenuRoute;
+    icon: React.ReactNode;
+    bg: string;
+  }> = [
+    {
       title: 'Reports & Analytics',
-      subtitle: '14 business reports • PDF & Excel',
       route: 'Reports',
-      icon: <BarChart3 size={20} color={colors.primary} />,
+      icon: <BarChart3 size={18} color={colors.primary} />,
       bg: colors.primarySoft,
     },
     {
-      title: 'Technicians',
-      subtitle: 'Repair staff & assignments',
-      route: 'Technicians',
-      icon: <Wrench size={20} color={colors.purple} />,
-      bg: colors.purpleSoft,
-    },
-    {
       title: 'Business Profile',
-      subtitle: 'Logo, GSTIN, address & owner details',
       route: 'BusinessProfile',
-      icon: <Building2 size={20} color={colors.secondaryBlue} />,
+      icon: <Building2 size={18} color={colors.secondaryBlue} />,
       bg: colors.primarySoft,
     },
     {
       title: 'Settings & Printer',
-      subtitle: 'Bluetooth 58/80mm, Invoice, Dark Mode, Cloud Sync',
       route: 'Settings',
-      icon: <Settings size={20} color={colors.textPrimary} />,
+      icon: <Settings size={18} color={colors.textPrimary} />,
       bg: colors.borderSubtle,
     },
   ];
@@ -113,12 +113,12 @@ export function MoreScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <CustomHeader
-        title="More Modules"
+        title="Menu"
         subtitle={business?.name || 'Printer Business Pro'}
       />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Sync & Account Banner */}
+        {/* Compact Cloud Sync Row */}
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => syncNow()}
@@ -131,56 +131,98 @@ export function MoreScreen() {
           <View
             style={[styles.syncIcon, { backgroundColor: colors.primarySoft }]}
           >
-            <Cloud size={20} color={colors.primary} />
+            <Cloud size={18} color={colors.primary} />
           </View>
           <View style={styles.flex}>
             <Text style={[styles.syncTitle, { color: colors.textPrimary }]}>
-              {user?.fullName || 'Owner'} ({user?.role.toUpperCase()})
+              {user?.fullName || 'Owner'}
             </Text>
             <Text style={[styles.syncSub, { color: colors.textSecondary }]}>
               {isSyncing
-                ? 'Synchronizing with Supabase...'
+                ? 'Syncing with Supabase...'
                 : pendingCount > 0
-                ? `${pendingCount} offline record(s) queued — tap to sync`
-                : 'Offline storage active • Tap to sync with cloud'}
+                ? `${pendingCount} offline item(s) — tap to sync`
+                : 'Cloud sync ready'}
             </Text>
           </View>
           <StatusBadge
-            label={pendingCount > 0 ? `${pendingCount} Pending` : 'Ready'}
+            label={pendingCount > 0 ? `${pendingCount}` : 'Synced'}
             variant={pendingCount > 0 ? 'warning' : 'success'}
           />
         </TouchableOpacity>
 
-        {/* Menu List */}
-        <View style={styles.menuList}>
-          {menuItems.map(item => (
-            <TouchableOpacity
-              key={item.title}
-              activeOpacity={0.85}
-              onPress={() => navigation.navigate(item.route)}
-              style={[
-                styles.menuRow,
-                shadows.card,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
-                {item.icon}
-              </View>
-              <View style={styles.flex}>
+        {/* Grouped Section 1: Business Operations */}
+        <View style={styles.groupWrap}>
+          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+            BUSINESS
+          </Text>
+          <View
+            style={[
+              styles.groupCard,
+              shadows.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {operationsGroup.map((item, idx) => (
+              <TouchableOpacity
+                key={item.title}
+                activeOpacity={0.75}
+                onPress={() => navigation.navigate(item.route)}
+                style={[
+                  styles.menuRow,
+                  idx < operationsGroup.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
+                  {item.icon}
+                </View>
                 <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
                   {item.title}
                 </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.rowSub, { color: colors.textSecondary }]}
-                >
-                  {item.subtitle}
+                <ChevronRight size={17} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* Grouped Section 2: Analytics & Preferences */}
+        <View style={styles.groupWrap}>
+          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+            INSIGHTS & SETTINGS
+          </Text>
+          <View
+            style={[
+              styles.groupCard,
+              shadows.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {systemGroup.map((item, idx) => (
+              <TouchableOpacity
+                key={item.title}
+                activeOpacity={0.75}
+                onPress={() => navigation.navigate(item.route)}
+                style={[
+                  styles.menuRow,
+                  idx < systemGroup.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
+                  {item.icon}
+                </View>
+                <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
+                  {item.title}
                 </Text>
-              </View>
-              <ChevronRight size={18} color={colors.textMuted} />
-            </TouchableOpacity>
-          ))}
+                <ChevronRight size={17} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         <TouchableOpacity
@@ -194,7 +236,7 @@ export function MoreScreen() {
             },
           ]}
         >
-          <LogOut size={18} color={colors.danger} />
+          <LogOut size={17} color={colors.danger} />
           <Text style={[styles.logoutText, { color: colors.danger }]}>
             Sign Out
           </Text>
@@ -213,21 +255,21 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.lg,
-    gap: spacing.lg,
-    paddingBottom: spacing.xxxl,
+    gap: spacing.xl,
+    paddingBottom: 115,
   },
   syncCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: 18,
     borderWidth: 1,
   },
   syncIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -237,30 +279,37 @@ const styles = StyleSheet.create({
   syncSub: {
     ...typography.caption,
   },
-  menuList: {
-    gap: spacing.sm + 2,
+  groupWrap: {
+    gap: spacing.xs + 2,
+  },
+  groupLabel: {
+    ...typography.micro,
+    letterSpacing: 0.8,
+    marginLeft: 4,
+  },
+  groupCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 13,
   },
   iconBox: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rowTitle: {
-    ...typography.subtitle,
-  },
-  rowSub: {
-    ...typography.caption,
-    marginTop: 2,
+    ...typography.bodyMedium,
+    fontWeight: '600',
+    flex: 1,
   },
   logoutBtn: {
     flexDirection: 'row',
@@ -268,7 +317,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
   },
   logoutText: {

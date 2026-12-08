@@ -37,8 +37,6 @@ const MENU_CATEGORIES = [
   'Other',
 ] as const;
 
-const GST_OPTIONS = ['0', '5', '12', '18', '28'];
-
 export function MenuScreen() {
   const { colors } = useAppTheme();
   const route = useRoute<RouteProp<MainTabParamList, 'Menu'>>();
@@ -54,7 +52,6 @@ export function MenuScreen() {
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState<string>(MENU_CATEGORIES[0]);
-  const [gstRate, setGstRate] = useState('18');
   const [code, setCode] = useState('');
 
   useEffect(() => {
@@ -98,7 +95,6 @@ export function MenuScreen() {
     setName('');
     setPrice('');
     setCategory(MENU_CATEGORIES[0]);
-    setGstRate('18');
     setCode('');
     setModalOpen(true);
   };
@@ -108,7 +104,6 @@ export function MenuScreen() {
     setName(item.name);
     setPrice(String(item.sellingPrice));
     setCategory(item.category || MENU_CATEGORIES[0]);
-    setGstRate(String(item.gstRate));
     setCode(item.sku);
     setModalOpen(true);
   };
@@ -131,7 +126,7 @@ export function MenuScreen() {
         name: trimmedName,
         sellingPrice: numericPrice,
         category: category.trim() || 'General',
-        gstRate: Number(gstRate) || 0,
+        gstRate: 0,
         sku: code.trim() || editingItem.sku,
       });
     } else {
@@ -144,7 +139,7 @@ export function MenuScreen() {
         category: category.trim() || 'General',
         purchasePrice: 0,
         sellingPrice: numericPrice,
-        gstRate: Number(gstRate) || 0,
+        gstRate: 0,
         hsnCode: '',
         openingStock: 999999,
         minStock: 0,
@@ -328,39 +323,6 @@ export function MenuScreen() {
           onChangeText={setCategory}
           placeholder="Type category name"
         />
-
-        <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
-          GST Rate (%)
-        </Text>
-        <View style={styles.gstRow}>
-          {GST_OPTIONS.map(rate => {
-            const active = gstRate === rate;
-            return (
-              <TouchableOpacity
-                key={rate}
-                onPress={() => setGstRate(rate)}
-                style={[
-                  styles.gstChip,
-                  {
-                    backgroundColor: active
-                      ? colors.primary
-                      : colors.background,
-                    borderColor: active ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: active ? colors.textInverse : colors.textPrimary },
-                  ]}
-                >
-                  {rate}%
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
 
         <CustomInput
           label="Item Code (Optional)"

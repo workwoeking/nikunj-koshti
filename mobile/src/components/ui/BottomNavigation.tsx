@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-   type LayoutChangeEvent,
+  type LayoutChangeEvent,
+  PanResponder,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,6 +20,10 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 
 const PILL_PADDING = 6;
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
 
 function renderTabIcon(routeName: string, color: string, focused: boolean) {
   const size = focused ? 20 : 21;
@@ -56,8 +61,23 @@ export function BottomNavigation({
     state.routes.map((_, idx) => new Animated.Value(idx === state.index ? 1 : 0)),
   ).current;
 
+  const isDraggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const latestRef = useRef({
+    index: state.index,
+    slotWidth,
+    routes: state.routes,
+    navigation,
+  });
+  latestRef.current = {
+    index: state.index,
+    slotWidth,
+    routes: state.routes,
+    navigation,
+  };
+
   useEffect(() => {
-    if (slotWidth <= 0) {
+    if (slotWidth <= 0 || isDraggingRef.current) {
       return;
     }
     const targetX = state.index * slotWidth;
@@ -95,6 +115,88 @@ export function BottomNavigation({
     ]).start();
   }, [state.index, slotWidth, translateX, stretchX, iconScales]);
 
+  const snapPillToIndex = (targetIdx: number) => {
+    const { slotWidth: sw } = latestRef.current;
+    if (sw <= 0) {
+      return;
+    }
+    Animated.parallel([
+      Animated.spring(translateX, {
+        toValue: targetIdx * sw,
+        damping: 15,
+        stiffness: 180,
+        mass: 0.85,
+        useNativeDriver: true,
+      }),
+      Animated.spring(stretchX, {
+        toValue: 1,
+        damping: 12,
+        stiffness: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gs) =>
+        latestRef.current.slotWidth > 0 &&
+        Math.abs(gs.dx) > 8 &&
+        Math.abs(gs.dx) > Math.abs(gs.dy) * 1.2,
+      onPanResponderGrant: () => {
+        const { index, slotWidth: sw } = latestRef.current;
+        isDraggingRef.current = true;
+        dragStartXRef.current = index * sw;
+        stretchX.setValue(1.12);
+      },
+      onPanResponderMove: (_, gs) => {
+        const { slotWidth: sw, routes } = latestRef.current;
+        if (sw <= 0 || routes.length === 0) {
+          return;
+        }
+        const maxX = (routes.length - 1) * sw;
+        const nextX = clamp(dragStartXRef.current + gs.dx, 0, maxX);
+        translateX.setValue(nextX);
+      },
+      onPanResponderRelease: (_, gs) => {
+        const {
+          index,
+          slotWidth: sw,
+          routes,
+          navigation: nav,
+        } = latestRef.current;
+        isDraggingRef.current = false;
+        if (sw <= 0 || routes.length === 0) {
+          return;
+        }
+        const maxIdx = routes.length - 1;
+        const maxX = maxIdx * sw;
+        const currentX = clamp(dragStartXRef.current + gs.dx, 0, maxX);
+
+        let targetIdx = clamp(Math.round(currentX / sw), 0, maxIdx);
+        if (
+          targetIdx === index &&
+          Math.abs(gs.vx) > 0.3 &&
+          Math.abs(gs.dx) > 16
+        ) {
+          targetIdx = clamp(index + (gs.dx > 0 ? 1 : -1), 0, maxIdx);
+        }
+
+        const targetRoute = routes[targetIdx];
+        if (targetRoute && targetIdx !== index) {
+          nav.navigate(targetRoute.name);
+        } else {
+          snapPillToIndex(index);
+        }
+      },
+      onPanResponderTerminate: () => {
+        isDraggingRef.current = false;
+        snapPillToIndex(latestRef.current.index);
+      },
+    }),
+  ).current;
+
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     if (w !== barWidth) {
@@ -124,6 +226,7 @@ export function BottomNavigation({
     >
       <View
         onLayout={handleLayout}
+        {...panResponder.panHandlers}
         style={[
           styles.capsule,
           {

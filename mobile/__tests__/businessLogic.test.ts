@@ -1,6 +1,8 @@
 import { calculateInvoiceTotals } from '../src/utils/billingCalculations';
 import { calculateProfitAndLoss } from '../src/utils/profitCalculations';
 import { computePendingPaymentsOverview } from '../src/utils/pendingPayments';
+import { amountInWordsINR } from '../src/utils/formatters';
+import { buildNativeBillPayload } from '../src/services/invoiceShare';
 import {
   buildA4InvoiceHtml,
   buildExcelBase64Report,
@@ -239,5 +241,14 @@ describe('Profit & Loss and Templates', () => {
     });
     expect(pending.customersWithDueCount).toBe(1);
     expect(pending.totalPendingAmount).toBe(7700);
+
+    expect(amountInWordsINR(1550)).toBe(
+      'One Thousand Five Hundred Fifty Rupees Only',
+    );
+    const nativePayload = JSON.parse(
+      buildNativeBillPayload(sale, biz, settings),
+    );
+    expect(nativePayload.grandTotalPlain).toBe('17700/-');
+    expect(nativePayload.items[0].description).toBe('Epson L3250');
   });
 });

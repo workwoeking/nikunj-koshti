@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { PanResponder, StyleSheet, View } from 'react-native';
 import {
   DarkTheme,
   DefaultTheme,
@@ -18,7 +19,6 @@ import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { ForgotPasswordScreen } from '../screens/auth/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '../screens/auth/ResetPasswordScreen';
-import { BusinessRegistrationScreen } from '../screens/auth/BusinessRegistrationScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { BillingScreen } from '../screens/billing/BillingScreen';
 import { RepairScreen } from '../screens/repair/RepairScreen';
@@ -47,23 +47,66 @@ function renderTabBar(props: BottomTabBarProps) {
 }
 
 function MainTabNavigator() {
+  const tabBridgeRef = useRef<{
+    index: number;
+    routeNames: string[];
+    navigate?: (name: string) => void;
+  }>({
+    index: 0,
+    routeNames: ['Home', 'Billing', 'Repair', 'Menu', 'More'],
+  });
+
+  const screenSwipeResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gs) =>
+        Math.abs(gs.dx) > 36 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.8,
+      onPanResponderRelease: (_, gs) => {
+        const { index, routeNames, navigate } = tabBridgeRef.current;
+        if (!navigate) {
+          return;
+        }
+        const swipedLeft = gs.dx < -48 || (gs.vx < -0.35 && gs.dx < -20);
+        const swipedRight = gs.dx > 48 || (gs.vx > 0.35 && gs.dx > 20);
+        if (swipedLeft && index < routeNames.length - 1) {
+          navigate(routeNames[index + 1]);
+        } else if (swipedRight && index > 0) {
+          navigate(routeNames[index - 1]);
+        }
+      },
+    }),
+  ).current;
+
   return (
-    <Tab.Navigator
-      tabBar={renderTabBar}
-      screenOptions={{ headerShown: false }}
-    >
-      <Tab.Screen name="Home" component={DashboardScreen} />
-      <Tab.Screen name="Billing" component={BillingScreen} />
-      <Tab.Screen name="Repair" component={RepairScreen} />
-      <Tab.Screen name="Menu" component={MenuScreen} />
-      <Tab.Screen name="More" component={MoreScreen} />
-    </Tab.Navigator>
+    <View style={navStyles.tabHost} {...screenSwipeResponder.panHandlers}>
+      <Tab.Navigator
+        tabBar={props => {
+          tabBridgeRef.current = {
+            index: props.state.index,
+            routeNames: props.state.routes.map(r => r.name),
+            navigate: name => props.navigation.navigate(name),
+          };
+          return renderTabBar(props);
+        }}
+        screenOptions={{ headerShown: false, animation: 'shift' }}
+      >
+        <Tab.Screen name="Home" component={DashboardScreen} />
+        <Tab.Screen name="Billing" component={BillingScreen} />
+        <Tab.Screen name="Repair" component={RepairScreen} />
+        <Tab.Screen name="Menu" component={MenuScreen} />
+        <Tab.Screen name="More" component={MoreScreen} />
+      </Tab.Navigator>
+    </View>
   );
 }
 
+const navStyles = StyleSheet.create({
+  tabHost: { flex: 1 },
+});
+
 export function RootNavigator() {
   const { colors, isDark } = useAppTheme();
-  const { hydrated, isAuthenticated, business, hydrate } = useAuthStore();
+  const { hydrated, isAuthenticated, user, business, hydrate } = useAuthStore();
   const { loadBusinessData, resetInMemory } = useBusinessStore();
 
   useEffect(() => {
@@ -71,12 +114,12 @@ export function RootNavigator() {
   }, [hydrate]);
 
   useEffect(() => {
-    if (isAuthenticated && business?.id) {
-      loadBusinessData(business.id);
-    } else if (!isAuthenticated) {
+    if (isAuthenticated) {
+      loadBusinessData(business?.id || user?.id || 'personal-nk-business');
+    } else {
       resetInMemory();
     }
-  }, [isAuthenticated, business?.id, loadBusinessData, resetInMemory]);
+  }, [isAuthenticated, business?.id, user?.id, loadBusinessData, resetInMemory]);
 
   if (!hydrated) {
     return <SplashScreen />;
@@ -110,8 +153,6 @@ export function RootNavigator() {
             component={ResetPasswordScreen}
           />
         </AuthStack.Navigator>
-      ) : !business ? (
-        <BusinessRegistrationScreen />
       ) : (
         <AppStack.Navigator screenOptions={{ headerShown: false }}>
           <AppStack.Screen name="MainTabs" component={MainTabNavigator} />

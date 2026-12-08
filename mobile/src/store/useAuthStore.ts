@@ -64,8 +64,26 @@ export interface AuthState {
     patch: Partial<BusinessProfile>,
   ) => Promise<void>;
   updateUserProfile: (patch: Partial<UserProfile>) => Promise<void>;
+  continuePersonalMode: () => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
+}
+
+function buildDefaultPersonalBusiness(user: UserProfile): BusinessProfile {
+  return {
+    id: user.defaultBusinessId || generateUuid(),
+    ownerId: user.id,
+    name: 'N.K TECHNOLOGIES',
+    ownerName: user.fullName || 'Nikunj Koshti',
+    mobile: user.mobile || '63519 62294 / 84011 89346',
+    email: user.email || '',
+    address:
+      '116 Shayona Arcade opp. Dinesh chamber, Nr. Shyam Shikhar, Bapunagar, Ahmedabad',
+    state: 'Gujarat',
+    pinCode: '380024',
+    gstin: '',
+    createdAt: new Date().toISOString(),
+  };
 }
 
 async function readLocalAccounts(): Promise<StoredLocalAccount[]> {
@@ -118,11 +136,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           authMode?: 'supabase' | 'offline';
         };
         if (parsed.user) {
+          const resolvedBusiness =
+            parsed.business ?? buildDefaultPersonalBusiness(parsed.user);
           set({
             hydrated: true,
             isAuthenticated: true,
             user: parsed.user,
-            business: parsed.business ?? null,
+            business: resolvedBusiness,
             rememberMe: parsed.rememberMe ?? true,
             authMode: parsed.authMode ?? 'offline',
           });
@@ -169,7 +189,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           .limit(1)
           .maybeSingle();
 
-        const business: BusinessProfile | null = bizRow
+        const business: BusinessProfile = bizRow
           ? {
               id: bizRow.id,
               ownerId: bizRow.owner_id,
@@ -185,7 +205,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               signatureUrl: bizRow.signature_url ?? undefined,
               createdAt: bizRow.created_at,
             }
-          : null;
+          : buildDefaultPersonalBusiness(user);
 
         await persistSession({
           user,
@@ -224,7 +244,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         defaultBusinessId: match.business?.id,
       };
 
-      const business = match.business ?? null;
+      const business = match.business ?? buildDefaultPersonalBusiness(user);
       await persistSession({
         user,
         business,
@@ -276,9 +296,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           role: 'owner',
         };
 
+        const defaultBiz = buildDefaultPersonalBusiness(user);
         await persistSession({
           user,
-          business: null,
+          business: defaultBiz,
           rememberMe: true,
           authMode: 'supabase',
         });
@@ -288,7 +309,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isAuthenticated: true,
           rememberMe: true,
           user,
-          business: null,
+          business: defaultBiz,
           authMode: 'supabase',
         });
         return { ok: true };
@@ -318,9 +339,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         role: 'owner',
       };
 
+      const defaultBiz = buildDefaultPersonalBusiness(user);
       await persistSession({
         user,
-        business: null,
+        business: defaultBiz,
         rememberMe: true,
         authMode: 'offline',
       });
@@ -330,7 +352,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: true,
         rememberMe: true,
         user,
-        business: null,
+        business: defaultBiz,
         authMode: 'offline',
       });
       return { ok: true };
@@ -522,6 +544,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       authMode,
     });
     set({ user: updated });
+  },
+
+  continuePersonalMode: async () => {
+    const personalUser: UserProfile = {
+      id: 'personal-local-user',
+      fullName: 'Nikunj Koshti',
+      email: 'personal@nktechnologies.local',
+      mobile: '63519 62294 / 84011 89346',
+      role: 'owner',
+      defaultBusinessId: 'personal-nk-business',
+    };
+    const personalBusiness = buildDefaultPersonalBusiness(personalUser);
+    await persistSession({
+      user: personalUser,
+      business: personalBusiness,
+      rememberMe: true,
+      authMode: 'offline',
+    });
+    set({
+      loading: false,
+      isAuthenticated: true,
+      rememberMe: true,
+      user: personalUser,
+      business: personalBusiness,
+      authMode: 'offline',
+      error: null,
+    });
   },
 
   logout: async () => {

@@ -34,7 +34,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
-  const { login, loading, error, clearError } = useAuthStore();
+  const { login, continuePersonalMode, loading, error, clearError } =
+    useAuthStore();
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -188,6 +189,14 @@ export function LoginScreen({ navigation }: Props) {
             onPress={() => {
               clearError();
               navigation.navigate('Register');
+            }}
+          />
+
+          <SecondaryButton
+            title="Skip Login (Personal Use)"
+            onPress={() => {
+              clearError();
+              continuePersonalMode();
             }}
           />
         </View>

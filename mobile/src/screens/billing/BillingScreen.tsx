@@ -20,6 +20,7 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import {
+  BillSlipPreview,
   CustomHeader,
   CustomInput,
   CustomModal,
@@ -35,7 +36,6 @@ import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import type {
-  InvoiceType,
   PaymentMode,
   SaleInvoice,
 } from '../../types/models';
@@ -49,13 +49,15 @@ import {
   generateUuid,
 } from '../../utils/formatters';
 import {
-  buildA4InvoiceHtml,
   buildThermalReceiptText,
 } from '../../services/invoiceTemplates';
 import {
   printThermalText,
-  sharePrintableDocument,
 } from '../../services/bluetoothPrinter';
+import {
+  shareInvoiceAsPdf,
+  shareInvoiceOnWhatsApp,
+} from '../../services/invoiceShare';
 import type { MainTabParamList } from '../../navigation/types';
 
 export function BillingScreen() {
@@ -87,18 +89,11 @@ export function BillingScreen() {
   >(undefined);
   const [customerName, setCustomerName] = useState('Walk-in Customer');
   const [customerMobile, setCustomerMobile] = useState('');
-  const [customerGstin, setCustomerGstin] = useState('');
-  const [invoiceType, setInvoiceType] = useState<InvoiceType>(
-    settings.defaultInvoiceType,
-  );
-  const [isInterstate, setIsInterstate] = useState(false);
   const [items, setItems] = useState<BillLineInput[]>([]);
   const [invoiceDiscount, setInvoiceDiscount] = useState('0');
   const [additionalCharges, setAdditionalCharges] = useState('0');
   const [notes, setNotes] = useState('');
   const [itemSearch, setItemSearch] = useState('');
-  const [serviceDesc, setServiceDesc] = useState('');
-  const [servicePrice, setServicePrice] = useState('');
   const [billError, setBillError] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -137,24 +132,26 @@ export function BillingScreen() {
   const calc = useMemo(() => {
     return calculateInvoiceTotals({
       items,
-      invoiceType,
-      isInterstate,
+      invoiceType: 'non_gst',
+      isInterstate: false,
       invoiceDiscount: Number(invoiceDiscount) || 0,
       additionalCharges: Number(additionalCharges) || 0,
       amountReceived: Number.MAX_SAFE_INTEGER,
     });
-  }, [items, invoiceType, isInterstate, invoiceDiscount, additionalCharges]);
+  }, [items, invoiceDiscount, additionalCharges]);
 
   const matchingProducts = useMemo(() => {
     const q = itemSearch.trim().toLowerCase();
+    if (!q) {
+      return [];
+    }
     return products
       .filter(p => p.isActive)
-      .filter(p =>
-        !q
-          ? true
-          : p.name.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q) ||
-            p.sku.toLowerCase().includes(q),
+      .filter(
+        p =>
+          p.name.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q),
       )
       .slice(0, 8);
   }, [products, itemSearch]);
@@ -194,30 +191,7 @@ export function BillingScreen() {
         },
       ];
     });
-  };
-
-  const addCustomServiceLine = () => {
-    const price = Number(servicePrice) || 0;
-    if (!serviceDesc.trim() || price <= 0) {
-      Alert.alert('Invalid Service', 'Enter service description and price.');
-      return;
-    }
-    setItems(prev => [
-      ...prev,
-      {
-        id: generateUuid(),
-        itemType: 'service',
-        description: serviceDesc.trim(),
-        hsnSacCode: '998716',
-        quantity: 1,
-        unitPrice: price,
-        costPrice: 0,
-        discountAmount: 0,
-        gstRate: settings.defaultGstRate,
-      },
-    ]);
-    setServiceDesc('');
-    setServicePrice('');
+    setItemSearch('');
   };
 
   const addRepairJobToBill = (jobId: string) => {
@@ -252,13 +226,11 @@ export function BillingScreen() {
     setSelectedCustomerId(undefined);
     setCustomerName('Walk-in Customer');
     setCustomerMobile('');
-    setCustomerGstin('');
-    setInvoiceType(settings.defaultInvoiceType);
-    setIsInterstate(false);
     setItems([]);
     setInvoiceDiscount('0');
     setAdditionalCharges('0');
     setNotes('');
+    setItemSearch('');
     setBillError(null);
   };
 
@@ -283,10 +255,10 @@ export function BillingScreen() {
       customerId: selectedCustomerId,
       customerName,
       customerMobile,
-      customerGstin,
+      customerGstin: '',
       businessGstin: business?.gstin ?? '',
-      invoiceType,
-      isInterstate,
+      invoiceType: 'non_gst',
+      isInterstate: false,
       items,
       invoiceDiscount: Number(invoiceDiscount) || 0,
       additionalCharges: Number(additionalCharges) || 0,
@@ -310,17 +282,18 @@ export function BillingScreen() {
     }
   };
 
-  const handleShareThermal = async (inv: SaleInvoice) => {
+  const handleShareWhatsAppBill = async (inv: SaleInvoice) => {
     if (!business) {
       return;
     }
-    const text = buildThermalReceiptText(
-      inv,
-      business,
-      settings,
-      settings.printerPaperSize === '58mm' ? '58mm' : '80mm',
-    );
-    await sharePrintableDocument(`Receipt ${inv.invoiceNumber}`, text);
+    try {
+      await shareInvoiceOnWhatsApp(inv, business, settings, true);
+    } catch (err) {
+      Alert.alert(
+        'Share Error',
+        err instanceof Error ? err.message : 'Unable to share bill image.',
+      );
+    }
   };
 
   const handleThermalPrint = async (inv: SaleInvoice) => {
@@ -341,12 +314,18 @@ export function BillingScreen() {
     Alert.alert('Printed', `Invoice ${inv.invoiceNumber} sent to printer.`);
   };
 
-  const handleShareA4 = async (inv: SaleInvoice) => {
+  const handleSharePdf = async (inv: SaleInvoice) => {
     if (!business) {
       return;
     }
-    const html = buildA4InvoiceHtml(inv, business, settings);
-    await sharePrintableDocument(`A4 Tax Invoice ${inv.invoiceNumber}`, html);
+    try {
+      await shareInvoiceAsPdf(inv, business, settings);
+    } catch (err) {
+      Alert.alert(
+        'PDF Error',
+        err instanceof Error ? err.message : 'Unable to generate PDF bill.',
+      );
+    }
   };
 
   const handleCollectDue = async (
@@ -501,37 +480,6 @@ export function BillingScreen() {
           </View>
         ) : null}
 
-        {/* GST vs Non-GST */}
-        <View style={styles.toggleRow}>
-          {(['gst', 'non_gst'] as InvoiceType[]).map(t => (
-            <TouchableOpacity
-              key={t}
-              onPress={() => setInvoiceType(t)}
-              style={[
-                styles.toggleBtn,
-                {
-                  backgroundColor:
-                    invoiceType === t ? colors.primary : colors.background,
-                  borderColor:
-                    invoiceType === t ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.toggleText,
-                  {
-                    color:
-                      invoiceType === t ? colors.textInverse : colors.textPrimary,
-                  },
-                ]}
-              >
-                {t === 'gst' ? 'GST Bill' : 'Non-GST Bill'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
         {/* Quick Customer Picker */}
         {customers.length > 0 ? (
           <ScrollView
@@ -549,7 +497,6 @@ export function BillingScreen() {
                     setSelectedCustomerId(c.id);
                     setCustomerName(c.name);
                     setCustomerMobile(c.mobile);
-                    setCustomerGstin(c.gstin);
                   }}
                   style={[
                     styles.chip,
@@ -606,32 +553,43 @@ export function BillingScreen() {
           onChangeText={setItemSearch}
           placeholder="Search menu item..."
         />
-        <View style={styles.pickerList}>
-          {matchingProducts.map(p => (
-            <TouchableOpacity
-              key={p.id}
-              onPress={() => addProductLine(p.id)}
-              style={[
-                styles.pickRow,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <View style={styles.flex}>
-                <Text style={[styles.pickName, { color: colors.textPrimary }]}>
-                  {p.name}
-                </Text>
-                <Text style={[styles.pickMeta, { color: colors.textSecondary }]}>
-                  {formatINR(p.sellingPrice)} • {p.category || 'Menu'} • GST{' '}
-                  {p.gstRate}%
-                </Text>
-              </View>
-              <Plus size={18} color={colors.primary} />
-            </TouchableOpacity>
-          ))}
-        </View>
+        {itemSearch.trim().length > 0 ? (
+          matchingProducts.length > 0 ? (
+            <View style={styles.pickerList}>
+              {matchingProducts.map(p => (
+                <TouchableOpacity
+                  key={p.id}
+                  onPress={() => addProductLine(p.id)}
+                  style={[
+                    styles.pickRow,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <View style={styles.flex}>
+                    <Text
+                      style={[styles.pickName, { color: colors.textPrimary }]}
+                    >
+                      {p.name}
+                    </Text>
+                    <Text
+                      style={[styles.pickMeta, { color: colors.textSecondary }]}
+                    >
+                      {formatINR(p.sellingPrice)} • {p.category || 'Menu'}
+                    </Text>
+                  </View>
+                  <Plus size={18} color={colors.primary} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.pickMeta, { color: colors.textSecondary }]}>
+              No matching menu item found.
+            </Text>
+          )
+        ) : null}
 
         {/* Attach Repair Job */}
         {readyRepairs.length > 0 ? (
@@ -666,31 +624,6 @@ export function BillingScreen() {
             </ScrollView>
           </View>
         ) : null}
-
-        {/* Quick Custom Item / Service */}
-        <View style={styles.row}>
-          <View style={styles.flexWide}>
-            <CustomInput
-              label="Custom Item / Service"
-              value={serviceDesc}
-              onChangeText={setServiceDesc}
-              placeholder="Service / Refill"
-            />
-          </View>
-          <View style={styles.flex}>
-            <CustomInput
-              label="Price (₹)"
-              value={servicePrice}
-              onChangeText={setServicePrice}
-              keyboardType="numeric"
-              placeholder="500"
-            />
-          </View>
-        </View>
-        <SecondaryButton
-          title="+ Add Custom Item"
-          onPress={addCustomServiceLine}
-        />
 
         {/* Selected Bill Items */}
         {items.length > 0 ? (
@@ -799,9 +732,6 @@ export function BillingScreen() {
               value={`-${formatINR(calc.invoiceDiscount)}`}
             />
           ) : null}
-          {invoiceType === 'gst' ? (
-            <SummaryLine label="Total GST" value={formatINR(calc.totalTax)} />
-          ) : null}
           <SummaryLine
             label="Grand Total"
             value={formatINR(calc.grandTotal)}
@@ -908,6 +838,14 @@ export function BillingScreen() {
       >
         {selectedInvoice ? (
           <View style={styles.detailWrap}>
+            {business ? (
+              <BillSlipPreview
+                invoice={selectedInvoice}
+                business={business}
+                settings={settings}
+              />
+            ) : null}
+
             <View style={styles.detailBadges}>
               <StatusBadge
                 label={
@@ -935,55 +873,6 @@ export function BillingScreen() {
               />
             </View>
 
-            {selectedInvoice.items.map(line => (
-              <View
-                key={line.id}
-                style={[
-                  styles.detailItem,
-                  { borderBottomColor: colors.borderSubtle },
-                ]}
-              >
-                <View style={styles.flex}>
-                  <Text style={[styles.pickName, { color: colors.textPrimary }]}>
-                    {line.description}
-                  </Text>
-                  <Text
-                    style={[styles.pickMeta, { color: colors.textSecondary }]}
-                  >
-                    Qty {line.quantity} × {formatINR(line.unitPrice)}
-                  </Text>
-                </View>
-                <Text style={[styles.pickName, { color: colors.textPrimary }]}>
-                  {formatINR(line.lineTotal)}
-                </Text>
-              </View>
-            ))}
-
-            <View
-              style={[
-                styles.summaryBox,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <SummaryLine
-                label="Grand Total"
-                value={formatINR(selectedInvoice.grandTotal)}
-                bold
-              />
-              <SummaryLine
-                label="Received"
-                value={formatINR(selectedInvoice.amountReceived)}
-              />
-              <SummaryLine
-                label="Pending Due"
-                value={formatINR(selectedInvoice.balanceDue)}
-                highlightDanger={selectedInvoice.balanceDue > 0}
-              />
-            </View>
-
             <View style={styles.actionStack}>
               {selectedInvoice.status === 'finalized' &&
               selectedInvoice.balanceDue > 0 ? (
@@ -1005,22 +894,24 @@ export function BillingScreen() {
               ) : null}
 
               <PrimaryButton
-                title="Print Receipt"
-                leftIcon={<Printer size={17} color={colors.textInverse} />}
-                onPress={() => handleThermalPrint(selectedInvoice)}
+                title="Share on WhatsApp (Bill Photo)"
+                variant="success"
+                leftIcon={<Share2 size={17} color={colors.textInverse} />}
+                onPress={() => handleShareWhatsAppBill(selectedInvoice)}
               />
               <View style={styles.row}>
                 <View style={styles.flex}>
                   <SecondaryButton
-                    title="Share Receipt"
+                    title="Share PDF Bill"
                     leftIcon={<Share2 size={16} color={colors.primary} />}
-                    onPress={() => handleShareThermal(selectedInvoice)}
+                    onPress={() => handleSharePdf(selectedInvoice)}
                   />
                 </View>
                 <View style={styles.flex}>
                   <SecondaryButton
-                    title="Share A4 Bill"
-                    onPress={() => handleShareA4(selectedInvoice)}
+                    title="Print Receipt"
+                    leftIcon={<Printer size={16} color={colors.primary} />}
+                    onPress={() => handleThermalPrint(selectedInvoice)}
                   />
                 </View>
               </View>
@@ -1106,7 +997,6 @@ function SummaryLine({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
-  flexWide: { flex: 1.6 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',

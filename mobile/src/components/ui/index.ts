@@ -15,6 +15,10 @@ export {
 export { ProductCard, type ProductCardProps } from './ProductCard';
 export { CustomerCard, type CustomerCardProps } from './CustomerCard';
 export { InvoiceCard, type InvoiceCardProps } from './InvoiceCard';
+export {
+  BillSlipPreview,
+  type BillSlipPreviewProps,
+} from './BillSlipPreview';
 export { CustomHeader, type CustomHeaderProps } from './CustomHeader';
 export { BottomNavigation } from './BottomNavigation';
 export { CustomModal, type CustomModalProps } from './CustomModal';

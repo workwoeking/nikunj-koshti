@@ -114,7 +114,7 @@ export function MoreScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <CustomHeader
         title="Menu"
-        subtitle={business?.name || 'Printer Business Pro'}
+        subtitle={business?.name || 'N.K Technologies Billing App'}
         rightAccessory={
           <TouchableOpacity
             onPress={toggleTheme}

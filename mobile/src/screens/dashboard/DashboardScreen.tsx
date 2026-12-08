@@ -112,7 +112,7 @@ export function DashboardScreen() {
                 numberOfLines={1}
                 style={[styles.bizName, { color: colors.textPrimary }]}
               >
-                {business?.name || 'Printer Business Pro'}
+                {business?.name || 'N.K Technologies Billing App'}
               </Text>
               <Text style={[styles.subGreeting, { color: colors.textSecondary }]}>
                 Hi, {user?.fullName?.split(' ')[0] || 'Owner'} • {todayISO}

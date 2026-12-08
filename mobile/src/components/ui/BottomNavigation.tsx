@@ -4,7 +4,6 @@ import {
   type LayoutChangeEvent,
   PanResponder,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -17,6 +16,7 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeProvider';
+import { triggerTabHaptic } from '../../utils/haptics';
 import { useResponsiveLayout } from '../../utils/responsive';
 
 const PILL_PADDING = 6;
@@ -25,8 +25,7 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-function renderTabIcon(routeName: string, color: string, focused: boolean) {
-  const size = focused ? 20 : 21;
+function renderTabIcon(routeName: string, color: string, size: number) {
   switch (routeName) {
     case 'Home':
       return <Home size={size} color={color} />;
@@ -51,87 +50,104 @@ export function BottomNavigation({
   const [barWidth, setBarWidth] = useState(0);
 
   const tabCount = state.routes.length;
+  const maxIdx = Math.max(0, tabCount - 1);
   const innerWidth = Math.max(0, barWidth - PILL_PADDING * 2);
   const slotWidth = tabCount > 0 ? innerWidth / tabCount : 0;
 
-  // Fluid liquid droplet position & stretch animation (runs on UI thread)
-  const translateX = useRef(new Animated.Value(0)).current;
+  // Normalized progress (0 .. tabCount - 1) drives BOTH pill & continuous icon/label morphing on UI thread
+  const pillProgress = useRef(new Animated.Value(state.index)).current;
   const stretchX = useRef(new Animated.Value(1)).current;
-  const iconScales = useRef(
-    state.routes.map((_, idx) => new Animated.Value(idx === state.index ? 1 : 0)),
-  ).current;
+  const stretchY = useRef(new Animated.Value(1)).current;
 
   const isDraggingRef = useRef(false);
-  const dragStartXRef = useRef(0);
+  const skipNextSpringRef = useRef(false);
+  const dragStartProgressRef = useRef(state.index);
+  const lastHoverIdxRef = useRef(state.index);
+
   const latestRef = useRef({
     index: state.index,
     slotWidth,
+    maxIdx,
     routes: state.routes,
     navigation,
   });
   latestRef.current = {
     index: state.index,
     slotWidth,
+    maxIdx,
     routes: state.routes,
     navigation,
   };
 
-  useEffect(() => {
-    if (slotWidth <= 0 || isDraggingRef.current) {
-      return;
-    }
-    const targetX = state.index * slotWidth;
+  const animateLiquidToIndex = (targetIdx: number, velocityPxPerMs = 0) => {
+    const { slotWidth: sw } = latestRef.current;
+    const progressVelocity =
+      sw > 0 ? clamp((velocityPxPerMs * 1000) / sw, -10, 10) : 0;
 
-    // Liquid stretch-and-snap droplet effect
     Animated.parallel([
-      Animated.spring(translateX, {
-        toValue: targetX,
-        damping: 15,
-        stiffness: 170,
+      Animated.spring(pillProgress, {
+        toValue: targetIdx,
+        velocity: progressVelocity,
+        damping: 18,
+        stiffness: 210,
         mass: 0.85,
         useNativeDriver: true,
       }),
       Animated.sequence([
-        Animated.timing(stretchX, {
-          toValue: 1.18,
-          duration: 110,
-          useNativeDriver: true,
-        }),
-        Animated.spring(stretchX, {
-          toValue: 1,
-          damping: 10,
-          stiffness: 200,
-          useNativeDriver: true,
-        }),
+        Animated.parallel([
+          Animated.timing(stretchX, {
+            toValue: 1.15,
+            duration: 95,
+            useNativeDriver: true,
+          }),
+          Animated.timing(stretchY, {
+            toValue: 0.96,
+            duration: 95,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.spring(stretchX, {
+            toValue: 1,
+            damping: 12,
+            stiffness: 220,
+            useNativeDriver: true,
+          }),
+          Animated.spring(stretchY, {
+            toValue: 1,
+            damping: 12,
+            stiffness: 220,
+            useNativeDriver: true,
+          }),
+        ]),
       ]),
-      ...iconScales.map((anim, idx) =>
-        Animated.spring(anim, {
-          toValue: idx === state.index ? 1 : 0,
-          damping: 14,
-          stiffness: 180,
-          useNativeDriver: true,
-        }),
-      ),
     ]).start();
-  }, [state.index, slotWidth, translateX, stretchX, iconScales]);
+  };
 
-  const snapPillToIndex = (targetIdx: number) => {
-    const { slotWidth: sw } = latestRef.current;
-    if (sw <= 0) {
+  useEffect(() => {
+    if (isDraggingRef.current) {
       return;
     }
+    if (skipNextSpringRef.current) {
+      skipNextSpringRef.current = false;
+      return;
+    }
+    animateLiquidToIndex(state.index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.index]);
+
+  const settleSquash = () => {
     Animated.parallel([
-      Animated.spring(translateX, {
-        toValue: targetIdx * sw,
-        damping: 15,
-        stiffness: 180,
-        mass: 0.85,
-        useNativeDriver: true,
-      }),
       Animated.spring(stretchX, {
         toValue: 1,
-        damping: 12,
-        stiffness: 200,
+        damping: 13,
+        stiffness: 220,
+        useNativeDriver: true,
+      }),
+      Animated.spring(stretchY, {
+        toValue: 1,
+        damping: 13,
+        stiffness: 220,
         useNativeDriver: true,
       }),
     ]).start();
@@ -142,57 +158,96 @@ export function BottomNavigation({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_, gs) =>
         latestRef.current.slotWidth > 0 &&
-        Math.abs(gs.dx) > 8 &&
-        Math.abs(gs.dx) > Math.abs(gs.dy) * 1.2,
+        Math.abs(gs.dx) > 7 &&
+        Math.abs(gs.dx) > Math.abs(gs.dy) * 1.4,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
-        const { index, slotWidth: sw } = latestRef.current;
+        const { index } = latestRef.current;
         isDraggingRef.current = true;
-        dragStartXRef.current = index * sw;
-        stretchX.setValue(1.12);
+        dragStartProgressRef.current = index;
+        lastHoverIdxRef.current = index;
+        Animated.parallel([
+          Animated.spring(stretchX, {
+            toValue: 1.1,
+            damping: 16,
+            stiffness: 260,
+            useNativeDriver: true,
+          }),
+          Animated.spring(stretchY, {
+            toValue: 0.97,
+            damping: 16,
+            stiffness: 260,
+            useNativeDriver: true,
+          }),
+        ]).start();
       },
       onPanResponderMove: (_, gs) => {
-        const { slotWidth: sw, routes } = latestRef.current;
-        if (sw <= 0 || routes.length === 0) {
+        const { slotWidth: sw, maxIdx: upperIdx } = latestRef.current;
+        if (sw <= 0 || upperIdx <= 0) {
           return;
         }
-        const maxX = (routes.length - 1) * sw;
-        const nextX = clamp(dragStartXRef.current + gs.dx, 0, maxX);
-        translateX.setValue(nextX);
+        const nextProgress = clamp(
+          dragStartProgressRef.current + gs.dx / sw,
+          0,
+          upperIdx,
+        );
+        pillProgress.setValue(nextProgress);
+
+        // Velocity-reactive fluid droplet stretch
+        const dynamicStretch = clamp(1.06 + Math.abs(gs.vx) * 0.06, 1.06, 1.18);
+        stretchX.setValue(dynamicStretch);
+
+        const hoverIdx = clamp(Math.round(nextProgress), 0, upperIdx);
+        if (hoverIdx !== lastHoverIdxRef.current) {
+          lastHoverIdxRef.current = hoverIdx;
+          triggerTabHaptic('selection');
+        }
       },
       onPanResponderRelease: (_, gs) => {
         const {
           index,
           slotWidth: sw,
+          maxIdx: upperIdx,
           routes,
           navigation: nav,
         } = latestRef.current;
         isDraggingRef.current = false;
+
         if (sw <= 0 || routes.length === 0) {
           return;
         }
-        const maxIdx = routes.length - 1;
-        const maxX = maxIdx * sw;
-        const currentX = clamp(dragStartXRef.current + gs.dx, 0, maxX);
 
-        let targetIdx = clamp(Math.round(currentX / sw), 0, maxIdx);
+        const currentProgress = clamp(
+          dragStartProgressRef.current + gs.dx / sw,
+          0,
+          upperIdx,
+        );
+        // Project iOS flick momentum for natural fast swipe switching
+        const projected = clamp(currentProgress + gs.vx * 0.22, 0, upperIdx);
+        let targetIdx = clamp(Math.round(projected), 0, upperIdx);
+
         if (
           targetIdx === index &&
-          Math.abs(gs.vx) > 0.3 &&
-          Math.abs(gs.dx) > 16
+          Math.abs(gs.vx) > 0.25 &&
+          Math.abs(gs.dx) > 12
         ) {
-          targetIdx = clamp(index + (gs.dx > 0 ? 1 : -1), 0, maxIdx);
+          targetIdx = clamp(index + (gs.dx > 0 ? 1 : -1), 0, upperIdx);
         }
 
         const targetRoute = routes[targetIdx];
         if (targetRoute && targetIdx !== index) {
+          skipNextSpringRef.current = true;
+          animateLiquidToIndex(targetIdx, gs.vx);
+          triggerTabHaptic('impact');
           nav.navigate(targetRoute.name);
         } else {
-          snapPillToIndex(index);
+          animateLiquidToIndex(index, gs.vx);
         }
       },
       onPanResponderTerminate: () => {
         isDraggingRef.current = false;
-        snapPillToIndex(latestRef.current.index);
+        settleSquash();
+        animateLiquidToIndex(latestRef.current.index);
       },
     }),
   ).current;
@@ -201,8 +256,6 @@ export function BottomNavigation({
     const w = e.nativeEvent.layout.width;
     if (w !== barWidth) {
       setBarWidth(w);
-      const initialSlot = (w - PILL_PADDING * 2) / Math.max(1, tabCount);
-      translateX.setValue(state.index * initialSlot);
     }
   };
 
@@ -216,6 +269,15 @@ export function BottomNavigation({
     ? 'rgba(255, 255, 255, 0.07)'
     : 'rgba(255, 255, 255, 0.85)';
   const useWideCapsule = layout.isTablet || layout.isLandscape;
+
+  const pillTranslateX =
+    slotWidth > 0 && maxIdx > 0
+      ? pillProgress.interpolate({
+        inputRange: [0, maxIdx],
+        outputRange: [0, maxIdx * slotWidth],
+        extrapolate: 'clamp',
+      })
+      : 0;
 
   return (
     <View
@@ -256,7 +318,11 @@ export function BottomNavigation({
                 width: slotWidth,
                 backgroundColor: colors.primary,
                 shadowColor: colors.primary,
-                transform: [{ translateX }, { scaleX: stretchX }],
+                transform: [
+                  { translateX: pillTranslateX },
+                  { scaleX: stretchX },
+                  { scaleY: stretchY },
+                ],
               },
             ]}
           />
@@ -277,27 +343,32 @@ export function BottomNavigation({
               canPreventDefault: true,
             });
             if (!isFocused && !event.defaultPrevented) {
+              triggerTabHaptic('impact');
               navigation.navigate(route.name);
             }
           };
 
-          const iconColor = isFocused
-            ? colors.textInverse
-            : colors.textSecondary;
-
-          const animVal = iconScales[index];
-          const iconScale = animVal
-            ? animVal.interpolate({
-                inputRange: [0, 1],
-                outputRange: [1, 1.08],
-              })
-            : 1;
-          const iconLift = animVal
-            ? animVal.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, -1],
-              })
-            : 0;
+          // Smooth continuous proximity curve driven by pillProgress
+          const activeOpacity = pillProgress.interpolate({
+            inputRange: [index - 0.72, index, index + 0.72],
+            outputRange: [0, 1, 0],
+            extrapolate: 'clamp',
+          });
+          const idleOpacity = pillProgress.interpolate({
+            inputRange: [index - 0.72, index, index + 0.72],
+            outputRange: [1, 0, 1],
+            extrapolate: 'clamp',
+          });
+          const iconScale = pillProgress.interpolate({
+            inputRange: [index - 0.75, index, index + 0.75],
+            outputRange: [1, 1.09, 1],
+            extrapolate: 'clamp',
+          });
+          const iconLift = pillProgress.interpolate({
+            inputRange: [index - 0.75, index, index + 0.75],
+            outputRange: [0, -1.5, 0],
+            extrapolate: 'clamp',
+          });
 
           return (
             <TouchableOpacity
@@ -319,20 +390,46 @@ export function BottomNavigation({
                   },
                 ]}
               >
-                {renderTabIcon(route.name, iconColor, isFocused)}
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                  style={[
-                    styles.tabLabel,
-                    layout.isSmallPhone && styles.tabLabelCompact,
-                    isFocused ? styles.tabLabelActive : styles.tabLabelIdle,
-                    { color: iconColor },
-                  ]}
-                >
-                  {label}
-                </Text>
+                <View style={styles.iconSlot}>
+                  <Animated.View style={{ opacity: idleOpacity }}>
+                    {renderTabIcon(route.name, colors.textSecondary, 21)}
+                  </Animated.View>
+                  <Animated.View
+                    style={[styles.activeOverlay, { opacity: activeOpacity }]}
+                  >
+                    {renderTabIcon(route.name, colors.textInverse, 20)}
+                  </Animated.View>
+                </View>
+
+                <View style={styles.labelSlot}>
+                  <Animated.Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                    style={[
+                      styles.tabLabel,
+                      layout.isSmallPhone && styles.tabLabelCompact,
+                      styles.tabLabelIdle,
+                      { color: colors.textSecondary, opacity: idleOpacity },
+                    ]}
+                  >
+                    {label}
+                  </Animated.Text>
+                  <Animated.Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                    style={[
+                      styles.tabLabel,
+                      layout.isSmallPhone && styles.tabLabelCompact,
+                      styles.tabLabelActive,
+                      styles.activeLabelOverlay,
+                      { color: colors.textInverse, opacity: activeOpacity },
+                    ]}
+                  >
+                    {label}
+                  </Animated.Text>
+                </View>
               </Animated.View>
             </TouchableOpacity>
           );
@@ -398,12 +495,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabInner: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
+  iconSlot: {
+    width: 22,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  labelSlot: {
+    width: '100%',
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeLabelOverlay: {
+    position: 'absolute',
+  },
   tabLabel: {
     fontSize: 10.5,
+    textAlign: 'center',
   },
   tabLabelCompact: {
     fontSize: 9.5,

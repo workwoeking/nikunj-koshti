@@ -12,6 +12,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { BottomNavigation } from '../components/ui';
 import { useAppTheme } from '../theme/ThemeProvider';
+import { triggerTabHaptic } from '../utils/haptics';
 import { useAuthStore } from '../store/useAuthStore';
 import { useBusinessStore } from '../store/useBusinessStore';
 import { SplashScreen } from '../screens/auth/SplashScreen';
@@ -59,18 +60,27 @@ function MainTabNavigator() {
   const screenSwipeResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
+      // Strict horizontal lock: never interrupt vertical ScrollViews
       onMoveShouldSetPanResponder: (_, gs) =>
-        Math.abs(gs.dx) > 36 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.8,
+        Math.abs(gs.dx) > 40 &&
+        Math.abs(gs.dy) < 28 &&
+        Math.abs(gs.dx) > Math.abs(gs.dy) * 2.4,
       onPanResponderRelease: (_, gs) => {
         const { index, routeNames, navigate } = tabBridgeRef.current;
         if (!navigate) {
           return;
         }
-        const swipedLeft = gs.dx < -48 || (gs.vx < -0.35 && gs.dx < -20);
-        const swipedRight = gs.dx > 48 || (gs.vx > 0.35 && gs.dx > 20);
+        // Confirm predominantly horizontal gesture on release as well
+        if (Math.abs(gs.dx) < Math.abs(gs.dy) * 1.8) {
+          return;
+        }
+        const swipedLeft = gs.dx < -48 || (gs.vx < -0.32 && gs.dx < -24);
+        const swipedRight = gs.dx > 48 || (gs.vx > 0.32 && gs.dx > 24);
         if (swipedLeft && index < routeNames.length - 1) {
+          triggerTabHaptic('impact');
           navigate(routeNames[index + 1]);
         } else if (swipedRight && index > 0) {
+          triggerTabHaptic('impact');
           navigate(routeNames[index - 1]);
         }
       },

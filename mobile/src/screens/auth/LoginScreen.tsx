@@ -78,22 +78,22 @@ export function LoginScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.hero}>
-          <BrandLogo size={layout.isSmallPhone ? 54 : 64} variant="primary" />
+          <BrandLogo size={layout.isSmallPhone ? 58 : 70} variant="primary" />
           <Text
             adjustsFontSizeToFit
-            numberOfLines={1}
+            numberOfLines={2}
             style={[
               styles.brand,
               {
                 color: colors.textPrimary,
-                fontSize: layout.scaleFont(26),
+                fontSize: layout.scaleFont(22),
               },
             ]}
           >
-            Printer Business Pro
+            N.K Technologies Billing App
           </Text>
           <Text style={[styles.tagline, { color: colors.textSecondary }]}>
-            Smart Sales • Repair • Service Management
+            Billing Made Simple • Sales & Service
           </Text>
         </View>
 

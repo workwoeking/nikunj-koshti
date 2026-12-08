@@ -23,14 +23,14 @@ export function SplashScreen() {
       <View style={styles.center}>
         <BrandLogo size={layout.isSmallPhone ? 72 : 84} variant="light" />
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           adjustsFontSizeToFit
-          style={[styles.brandTitle, { fontSize: layout.scaleFont(24) }]}
+          style={[styles.brandTitle, { fontSize: layout.scaleFont(22) }]}
         >
-          PRINTER BUSINESS PRO
+          N.K Technologies Billing App
         </Text>
         <Text style={styles.tagline}>
-          Smart Sales • Repair • Service Management
+          Billing Made Simple • Sales & Service
         </Text>
       </View>
 
@@ -55,11 +55,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   brandTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: '#FFFFFF',
-    letterSpacing: 1,
+    letterSpacing: 0.4,
     marginTop: spacing.sm,
+    textAlign: 'center',
   },
   tagline: {
     ...typography.body,

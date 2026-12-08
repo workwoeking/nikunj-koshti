@@ -21,6 +21,7 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { AuthStackParamList } from '../../navigation/types';
 
 const registerSchema = z
@@ -44,6 +45,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export function RegisterScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const { register, loading, error, clearError } = useAuthStore();
 
   const {
@@ -80,17 +82,28 @@ export function RegisterScreen({ navigation }: Props) {
       />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingHorizontal: layout.horizontalPadding,
+              paddingBottom: layout.stackBottomPadding,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           <View
             style={[
               styles.card,
               shadows.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                maxWidth: layout.authCardMaxWidth,
+                padding: layout.cardPadding,
+              },
             ]}
           >
             {error ? (
@@ -213,12 +226,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: spacing.xl,
+    paddingTop: spacing.xl,
   },
   card: {
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.xl,
     gap: spacing.lg,
   },
   errorBox: {

@@ -27,12 +27,14 @@ import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import { computePendingPaymentsOverview } from '../../utils/pendingPayments';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { AppStackParamList } from '../../navigation/types';
 
 type MenuRoute = keyof Omit<AppStackParamList, 'MainTabs' | 'Notifications'>;
 
 export function MoreScreen() {
   const { colors, isDark, toggleTheme } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { business, user, logout } = useAuthStore();
@@ -130,7 +132,16 @@ export function MoreScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.tabBottomPadding,
+          },
+        ]}
+      >
         {/* Compact Cloud Sync Row */}
         <TouchableOpacity
           activeOpacity={0.85}
@@ -268,11 +279,11 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+    minWidth: 0,
   },
   content: {
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.xl,
-    paddingBottom: 115,
   },
   syncCard: {
     flexDirection: 'row',

@@ -21,6 +21,7 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 const businessSchema = z.object({
   name: z.string().trim().min(2, 'Business name is required'),
@@ -40,6 +41,7 @@ type BusinessForm = z.infer<typeof businessSchema>;
 
 export function BusinessRegistrationScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const { user, registerBusiness, logout, loading, error } = useAuthStore();
 
   const {
@@ -73,17 +75,28 @@ export function BusinessRegistrationScreen() {
       />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingHorizontal: layout.horizontalPadding,
+              paddingBottom: layout.stackBottomPadding,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           <View
             style={[
               styles.card,
               shadows.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                maxWidth: layout.authCardMaxWidth,
+                padding: layout.cardPadding,
+              },
             ]}
           >
             <Text style={[styles.intro, { color: colors.textSecondary }]}>
@@ -255,15 +268,16 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+    minWidth: 0,
   },
   content: {
-    padding: spacing.xl,
-    paddingBottom: spacing.xxxl,
+    paddingTop: spacing.xl,
   },
   card: {
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.xl,
     gap: spacing.lg,
   },
   intro: {

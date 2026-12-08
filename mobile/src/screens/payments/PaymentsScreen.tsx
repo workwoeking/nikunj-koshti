@@ -35,10 +35,12 @@ import {
   type PendingBillRef,
 } from '../../utils/pendingPayments';
 import { formatDisplayDate, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 import { sharePrintableDocument } from '../../services/bluetoothPrinter';
 
 export function PaymentsScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const {
     payments,
@@ -171,7 +173,13 @@ export function PaymentsScreen() {
         }
       />
 
-      <View style={styles.topControls}>
+      <View
+        style={[
+          styles.topControls,
+          layout.containerStyle,
+          { paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
         {/* Pending Summary Alert Card */}
         <View
           style={[
@@ -231,6 +239,9 @@ export function PaymentsScreen() {
             ]}
           >
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
               style={[
                 styles.segmentText,
                 {
@@ -253,6 +264,9 @@ export function PaymentsScreen() {
             ]}
           >
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
               style={[
                 styles.segmentText,
                 {
@@ -277,7 +291,16 @@ export function PaymentsScreen() {
         ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         {activeTab === 'pending' ? (
           filteredPendingCustomers.length === 0 ? (
             <EmptyState
@@ -638,7 +661,7 @@ export function PaymentsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -649,7 +672,6 @@ const styles = StyleSheet.create({
   },
   addBtnText: { ...typography.caption, fontWeight: '700' },
   topControls: {
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
@@ -687,9 +709,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   listContent: {
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.md,
-    paddingBottom: spacing.xxxl,
   },
   card: {
     borderRadius: 18,
@@ -711,7 +732,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   meta: { ...typography.caption },
-  rightCol: { alignItems: 'flex-end', gap: 4 },
+  rightCol: { alignItems: 'flex-end', gap: 4, flexShrink: 0 },
   dueTotal: { ...typography.h3, fontWeight: '800' },
   divider: { height: 1 },
   billRow: {

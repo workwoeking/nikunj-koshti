@@ -28,10 +28,12 @@ import { radius, spacing, typography } from '../../theme/tokens';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import type { Customer } from '../../types/models';
 import { formatDisplayDate, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { AppStackParamList } from '../../navigation/types';
 
 export function CustomersScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const route = useRoute<RouteProp<AppStackParamList, 'Customers'>>();
   const {
@@ -168,7 +170,13 @@ export function CustomersScreen() {
         }
       />
 
-      <View style={styles.controls}>
+      <View
+        style={[
+          styles.controls,
+          layout.containerStyle,
+          { paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -176,7 +184,16 @@ export function CustomersScreen() {
         />
       </View>
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         {activeCustomers.length === 0 ? (
           <EmptyState
             title="No Customers Yet"
@@ -282,7 +299,7 @@ export function CustomersScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -292,8 +309,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   addBtnText: { ...typography.caption, color: '#FFFFFF', fontWeight: '700' },
-  controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  listContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+  controls: { paddingTop: spacing.md },
+  listContent: { paddingTop: spacing.lg, gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
   alignEnd: { justifyContent: 'flex-end' },
   detailWrap: { gap: spacing.md },

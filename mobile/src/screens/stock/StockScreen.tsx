@@ -23,6 +23,7 @@ import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, spacing, typography } from '../../theme/tokens';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import type { Product } from '../../types/models';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { MainTabParamList } from '../../navigation/types';
 
 const MENU_CATEGORIES = [
@@ -39,6 +40,7 @@ const MENU_CATEGORIES = [
 
 export function MenuScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const route = useRoute<RouteProp<MainTabParamList, 'Menu'>>();
   const { products, addProduct, updateProduct, deleteProduct } =
     useBusinessStore();
@@ -177,7 +179,13 @@ export function MenuScreen() {
         }
       />
 
-      <View style={styles.controls}>
+      <View
+        style={[
+          styles.controls,
+          layout.containerStyle,
+          { paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -219,7 +227,16 @@ export function MenuScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.tabBottomPadding,
+          },
+        ]}
+      >
         {filteredItems.length === 0 ? (
           <EmptyState
             title="Menu is Empty"
@@ -350,7 +367,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   controls: {
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
@@ -369,24 +385,12 @@ const styles = StyleSheet.create({
     ...typography.micro,
   },
   listContent: {
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.md,
-    paddingBottom: 115,
   },
   sectionLabel: {
     ...typography.caption,
     fontWeight: '700',
-  },
-  gstRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  gstChip: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
   },
   footerStack: {
     gap: spacing.sm,

@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export interface CustomHeaderProps {
   title: string;
@@ -31,6 +32,7 @@ export function CustomHeader({
 }: CustomHeaderProps) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
 
   return (
     <View
@@ -38,13 +40,15 @@ export function CustomHeader({
         styles.container,
         {
           paddingTop: insets.top + spacing.sm,
+          paddingLeft: Math.max(insets.left, layout.horizontalPadding),
+          paddingRight: Math.max(insets.right, layout.horizontalPadding),
           backgroundColor: colors.surface,
           borderBottomColor: colors.border,
         },
         style,
       ]}
     >
-      <View style={styles.row}>
+      <View style={[styles.row, layout.containerStyle]}>
         <View style={styles.leftRow}>
           {onBack ? (
             <TouchableOpacity
@@ -90,7 +94,6 @@ export function CustomHeader({
 const styles = StyleSheet.create({
   container: {
     borderBottomWidth: 1,
-    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   row: {
@@ -104,6 +107,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     flex: 1,
+    minWidth: 0,
   },
   backBtn: {
     width: 38,
@@ -115,6 +119,7 @@ const styles = StyleSheet.create({
   },
   titleBlock: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
     ...typography.h3,

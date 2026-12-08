@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
   BrandLogo,
@@ -10,9 +17,11 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export function BusinessProfileScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const { business, updateBusinessProfile } = useAuthStore();
 
@@ -50,43 +59,62 @@ export function BusinessProfileScreen() {
         subtitle="Displayed on GST invoices & receipts"
         onBack={() => navigation.goBack()}
       />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.logoWrap}>
-          <BrandLogo size={72} variant="primary" />
-        </View>
-        <View
-          style={[
-            styles.card,
-            shadows.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            layout.containerStyle,
+            {
+              paddingHorizontal: layout.horizontalPadding,
+              paddingBottom: layout.stackBottomPadding,
+            },
           ]}
+          keyboardShouldPersistTaps="handled"
         >
-          <CustomInput label="Business Name" required value={name} onChangeText={setName} />
-          <CustomInput label="Owner Name" required value={ownerName} onChangeText={setOwnerName} />
-          <CustomInput label="Mobile" required value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
-          <CustomInput label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-          <CustomInput label="Address" multiline value={address} onChangeText={setAddress} />
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <CustomInput label="State" value={state} onChangeText={setState} />
-            </View>
-            <View style={styles.flex}>
-              <CustomInput label="PIN Code" value={pinCode} onChangeText={setPinCode} keyboardType="number-pad" />
-            </View>
+          <View style={styles.logoWrap}>
+            <BrandLogo size={72} variant="primary" />
           </View>
-          <CustomInput label="GSTIN" value={gstin} onChangeText={setGstin} autoCapitalize="characters" />
-          <PrimaryButton title="Save Business Profile" onPress={handleSave} />
-        </View>
-      </ScrollView>
+          <View
+            style={[
+              styles.card,
+              shadows.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                padding: layout.cardPadding,
+              },
+            ]}
+          >
+            <CustomInput label="Business Name" required value={name} onChangeText={setName} />
+            <CustomInput label="Owner Name" required value={ownerName} onChangeText={setOwnerName} />
+            <CustomInput label="Mobile" required value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
+            <CustomInput label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+            <CustomInput label="Address" multiline value={address} onChangeText={setAddress} />
+            <View style={styles.row}>
+              <View style={styles.flex}>
+                <CustomInput label="State" value={state} onChangeText={setState} />
+              </View>
+              <View style={styles.flex}>
+                <CustomInput label="PIN Code" value={pinCode} onChangeText={setPinCode} keyboardType="number-pad" />
+              </View>
+            </View>
+            <CustomInput label="GSTIN" value={gstin} onChangeText={setGstin} autoCapitalize="characters" />
+            <PrimaryButton title="Save Business Profile" onPress={handleSave} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
+  flex: { flex: 1, minWidth: 0 },
+  content: { paddingTop: spacing.lg, gap: spacing.lg },
   logoWrap: { alignItems: 'center' },
-  card: { borderRadius: radius.xl, borderWidth: 1, padding: spacing.xl, gap: spacing.md },
+  card: { borderRadius: radius.xl, borderWidth: 1, gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
 });

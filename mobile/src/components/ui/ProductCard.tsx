@@ -89,6 +89,7 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
+    minWidth: 0,
     gap: 5,
   },
   name: {
@@ -105,6 +106,7 @@ const styles = StyleSheet.create({
   rightCol: {
     alignItems: 'flex-end',
     gap: 4,
+    flexShrink: 0,
   },
   price: {
     ...typography.h3,

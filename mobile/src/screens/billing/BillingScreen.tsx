@@ -48,6 +48,7 @@ import {
   formatINR,
   generateUuid,
 } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 import {
   buildThermalReceiptText,
 } from '../../services/invoiceTemplates';
@@ -62,6 +63,7 @@ import type { MainTabParamList } from '../../navigation/types';
 
 export function BillingScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const route = useRoute<RouteProp<MainTabParamList, 'Billing'>>();
   const { business } = useAuthStore();
   const {
@@ -392,7 +394,13 @@ export function BillingScreen() {
         }
       />
 
-      <View style={styles.controls}>
+      <View
+        style={[
+          styles.controls,
+          layout.containerStyle,
+          { paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -437,7 +445,16 @@ export function BillingScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.tabBottomPadding,
+          },
+        ]}
+      >
         {filteredSales.length === 0 ? (
           <EmptyState
             title="No Bills Found"
@@ -996,7 +1013,7 @@ function SummaryLine({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1010,7 +1027,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   controls: {
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
@@ -1032,9 +1048,8 @@ const styles = StyleSheet.create({
     ...typography.micro,
   },
   listContent: {
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.md,
-    paddingBottom: 115,
   },
   errBox: {
     padding: spacing.md,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
@@ -25,9 +25,10 @@ export function BarChartCard({
   emptyMessage = 'No records in this period yet.',
 }: BarChartCardProps) {
   const { colors } = useAppTheme();
+  const { width } = useWindowDimensions();
   const maxVal = Math.max(...data.map(d => d.value), 0);
   const chartHeight = 140;
-  const chartWidth = 310;
+  const chartWidth = Math.max(240, Math.min(540, width - 72));
   const barSlot = data.length > 0 ? chartWidth / data.length : 40;
   const barWidth = Math.min(28, Math.max(12, barSlot * 0.55));
 

@@ -57,7 +57,14 @@ export function SecondaryButton({
       ) : (
         <View style={styles.content}>
           {leftIcon ? <View style={styles.iconWrap}>{leftIcon}</View> : null}
-          <Text style={[styles.label, { color: accentColor }]}>{title}</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+            style={[styles.label, { color: accentColor }]}
+          >
+            {title}
+          </Text>
         </View>
       )}
     </TouchableOpacity>
@@ -90,5 +97,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.subtitle,
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

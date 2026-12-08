@@ -19,9 +19,11 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../../components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { AuthStackParamList } from '../../navigation/types';
 
 const loginSchema = z.object({
@@ -34,6 +36,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const { login, continuePersonalMode, loading, error, clearError } =
     useAuthStore();
   const [rememberMe, setRememberMe] = useState(true);
@@ -60,15 +64,32 @@ export function LoginScreen({ navigation }: Props) {
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingTop: insets.top + spacing.xl,
+            paddingBottom: Math.max(insets.bottom, spacing.xl),
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.hero}>
-          <BrandLogo size={64} variant="primary" />
-          <Text style={[styles.brand, { color: colors.textPrimary }]}>
+          <BrandLogo size={layout.isSmallPhone ? 54 : 64} variant="primary" />
+          <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={[
+              styles.brand,
+              {
+                color: colors.textPrimary,
+                fontSize: layout.scaleFont(26),
+              },
+            ]}
+          >
             Printer Business Pro
           </Text>
           <Text style={[styles.tagline, { color: colors.textSecondary }]}>
@@ -80,7 +101,12 @@ export function LoginScreen({ navigation }: Props) {
           style={[
             styles.card,
             shadows.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              maxWidth: layout.authCardMaxWidth,
+              padding: layout.cardPadding,
+            },
           ]}
         >
           <Text style={[styles.heading, { color: colors.textPrimary }]}>
@@ -212,7 +238,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: spacing.xl,
     gap: spacing.xl,
   },
   hero: {
@@ -222,14 +247,17 @@ const styles = StyleSheet.create({
   brand: {
     ...typography.h1,
     marginTop: spacing.xs,
+    textAlign: 'center',
   },
   tagline: {
     ...typography.caption,
+    textAlign: 'center',
   },
   card: {
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.xl,
     gap: spacing.lg,
   },
   heading: {

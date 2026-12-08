@@ -38,6 +38,7 @@ import {
   formatDisplayDate,
   formatINR,
 } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 import { buildRepairJobCardText } from '../../services/invoiceTemplates';
 import { sharePrintableDocument } from '../../services/bluetoothPrinter';
 import type { MainTabParamList } from '../../navigation/types';
@@ -63,6 +64,7 @@ function statusVariant(status: RepairStatus): BadgeVariant {
 
 export function RepairScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const route = useRoute<RouteProp<MainTabParamList, 'Repair'>>();
   const { business } = useAuthStore();
   const {
@@ -263,7 +265,13 @@ export function RepairScreen() {
         }
       />
 
-      <View style={styles.controls}>
+      <View
+        style={[
+          styles.controls,
+          layout.containerStyle,
+          { paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -326,7 +334,16 @@ export function RepairScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.tabBottomPadding,
+          },
+        ]}
+      >
         {filteredRepairs.length === 0 ? (
           <EmptyState
             title="No Repair Jobs Yet"
@@ -380,8 +397,11 @@ export function RepairScreen() {
               />
 
               <View style={styles.jobFooter}>
-                <View>
-                  <Text style={[styles.meta, { color: colors.textPrimary }]}>
+                <View style={styles.flex}>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.meta, { color: colors.textPrimary }]}
+                  >
                     {job.customerName} • {job.customerMobile}
                   </Text>
                   <Text style={[styles.metaSmall, { color: colors.textMuted }]}>
@@ -797,7 +817,7 @@ export function RepairScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -812,7 +832,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   controls: {
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
@@ -829,9 +848,8 @@ const styles = StyleSheet.create({
   },
   chipText: { ...typography.micro },
   listContent: {
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.md,
-    paddingBottom: 115,
   },
   jobCard: {
     borderRadius: radius.lg,
@@ -860,6 +878,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   meta: {
     ...typography.caption,
@@ -870,6 +889,7 @@ const styles = StyleSheet.create({
   },
   costCol: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   costText: {
     ...typography.subtitle,

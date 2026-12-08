@@ -21,9 +21,11 @@ import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import { formatDateISO, formatDisplayDate, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export function PurchasesScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const { purchases, suppliers, products, createPurchase } = useBusinessStore();
 
@@ -91,7 +93,16 @@ export function PurchasesScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         {purchases.length === 0 ? (
           <EmptyState
             title="No Purchases Recorded"
@@ -216,7 +227,7 @@ export function PurchasesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -226,7 +237,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   addBtnText: { ...typography.caption, color: '#FFFFFF', fontWeight: '700' },
-  listContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+  listContent: { paddingTop: spacing.lg, gap: spacing.md },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, gap: spacing.sm },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   title: { ...typography.subtitle },

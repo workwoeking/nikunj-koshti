@@ -65,8 +65,11 @@ export function InvoiceCard({ invoice, onPress }: InvoiceCardProps) {
       <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
       <View style={styles.footerRow}>
-        <View>
-          <Text style={[styles.metaLabel, { color: colors.textMuted }]}>
+        <View style={styles.footerMeta}>
+          <Text
+            numberOfLines={1}
+            style={[styles.metaLabel, { color: colors.textMuted }]}
+          >
             {formatDisplayDate(invoice.saleDate)} •{' '}
             {invoice.invoiceType === 'gst' ? 'GST' : 'Non-GST'} •{' '}
             {invoice.items.length} item(s)
@@ -104,6 +107,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm + 2,
     flex: 1,
+    minWidth: 0,
   },
   iconBox: {
     width: 38,
@@ -114,6 +118,7 @@ const styles = StyleSheet.create({
   },
   titleWrap: {
     flex: 1,
+    minWidth: 0,
   },
   invoiceNo: {
     ...typography.subtitle,
@@ -128,6 +133,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  footerMeta: {
+    flex: 1,
+    minWidth: 0,
   },
   metaLabel: {
     ...typography.caption,
@@ -139,5 +149,6 @@ const styles = StyleSheet.create({
   amount: {
     ...typography.h3,
     fontWeight: '700',
+    flexShrink: 0,
   },
 });

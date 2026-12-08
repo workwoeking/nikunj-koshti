@@ -28,11 +28,13 @@ import {
 } from '../../utils/dateFilters';
 import { computePendingPaymentsOverview } from '../../utils/pendingPayments';
 import { formatDateISO, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { AppStackParamList } from '../../navigation/types';
 
 export function DashboardScreen() {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const rootNav =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { user, business } = useAuthStore();
@@ -92,7 +94,12 @@ export function DashboardScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + spacing.md },
+          layout.containerStyle,
+          {
+            paddingTop: insets.top + spacing.md,
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.tabBottomPadding,
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -164,14 +171,24 @@ export function DashboardScreen() {
             </View>
           </View>
 
-          <Text style={styles.heroValue}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={[styles.heroValue, { fontSize: layout.scaleFont(34) }]}
+          >
             {formatINR(summary.periodSales)}
           </Text>
 
           <View style={styles.heroStatsRow}>
             <View style={styles.heroMiniStat}>
               <Text style={styles.heroMiniLabel}>Collected</Text>
-              <Text style={styles.heroMiniVal}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={styles.heroMiniVal}
+              >
                 {formatINR(summary.periodCollection)}
               </Text>
             </View>
@@ -181,7 +198,12 @@ export function DashboardScreen() {
               style={styles.heroMiniStat}
             >
               <Text style={styles.heroMiniLabel}>Pending Due</Text>
-              <Text style={styles.heroMiniVal}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={styles.heroMiniVal}
+              >
                 {formatINR(summary.pendingDue)}
               </Text>
             </TouchableOpacity>
@@ -268,15 +290,24 @@ export function DashboardScreen() {
                 style={[
                   styles.quickCircle,
                   shadows.card,
+                  layout.isSmallPhone && styles.quickCircleCompact,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <View style={[styles.quickInner, { backgroundColor: item.bg }]}>
+                <View
+                  style={[
+                    styles.quickInner,
+                    layout.isSmallPhone && styles.quickInnerCompact,
+                    { backgroundColor: item.bg },
+                  ]}
+                >
                   {item.icon}
                 </View>
               </View>
               <Text
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
                 style={[styles.quickText, { color: colors.textPrimary }]}
               >
                 {item.label}
@@ -297,10 +328,19 @@ export function DashboardScreen() {
             onPress={() => tabNav.navigate('Repair')}
             style={styles.stripCol}
           >
-            <Text style={[styles.stripNum, { color: colors.purple }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.stripNum, { color: colors.purple }]}
+            >
               {summary.activeRepairs}
             </Text>
-            <Text style={[styles.stripLabel, { color: colors.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[styles.stripLabel, { color: colors.textSecondary }]}
+            >
               Active Repairs
             </Text>
           </TouchableOpacity>
@@ -313,10 +353,19 @@ export function DashboardScreen() {
             onPress={() => tabNav.navigate('Menu')}
             style={styles.stripCol}
           >
-            <Text style={[styles.stripNum, { color: colors.success }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.stripNum, { color: colors.success }]}
+            >
               {summary.menuItemsCount}
             </Text>
-            <Text style={[styles.stripLabel, { color: colors.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[styles.stripLabel, { color: colors.textSecondary }]}
+            >
               Menu Items
             </Text>
           </TouchableOpacity>
@@ -329,10 +378,19 @@ export function DashboardScreen() {
             onPress={() => rootNav.navigate('Customers')}
             style={styles.stripCol}
           >
-            <Text style={[styles.stripNum, { color: colors.primary }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.stripNum, { color: colors.primary }]}
+            >
               {summary.activeCustomers}
             </Text>
-            <Text style={[styles.stripLabel, { color: colors.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[styles.stripLabel, { color: colors.textSecondary }]}
+            >
               Customers
             </Text>
           </TouchableOpacity>
@@ -395,9 +453,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: spacing.lg,
     gap: spacing.xl,
-    paddingBottom: 115, // Room for floating liquid navbar
   },
   topBar: {
     flexDirection: 'row',
@@ -410,9 +466,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     flex: 1,
+    minWidth: 0,
   },
   titleBlock: {
     flex: 1,
+    minWidth: 0,
   },
   bizName: {
     ...typography.h3,
@@ -554,12 +612,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickCircleCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 17,
+  },
   quickInner: {
     width: 42,
     height: 42,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  quickInnerCompact: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
   },
   quickText: {
     ...typography.caption,

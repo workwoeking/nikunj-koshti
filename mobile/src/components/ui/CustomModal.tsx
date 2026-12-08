@@ -10,8 +10,10 @@ import {
   View,
 } from 'react-native';
 import { X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export interface CustomModalProps {
   visible: boolean;
@@ -33,6 +35,8 @@ export function CustomModal({
   footer,
 }: CustomModalProps) {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
 
   return (
     <Modal
@@ -42,10 +46,17 @@ export function CustomModal({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={[
           styles.backdrop,
-          variant === 'dialog' && styles.dialogBackdrop,
+          variant === 'dialog' && [
+            styles.dialogBackdrop,
+            {
+              paddingHorizontal: layout.isSmallPhone
+                ? spacing.md
+                : spacing.xl,
+            },
+          ],
           { backgroundColor: colors.overlay },
         ]}
       >
@@ -59,10 +70,17 @@ export function CustomModal({
           style={[
             styles.surface,
             shadows.elevated,
-            variant === 'sheet' ? styles.sheetSurface : styles.dialogSurface,
+            variant === 'sheet'
+              ? [
+                  styles.sheetSurface,
+                  { paddingBottom: Math.max(insets.bottom, spacing.md) },
+                ]
+              : styles.dialogSurface,
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
+              maxHeight: layout.modalMaxHeight,
+              maxWidth: layout.modalMaxWidth,
             },
           ]}
         >
@@ -73,7 +91,13 @@ export function CustomModal({
           ) : null}
 
           <View
-            style={[styles.header, { borderBottomColor: colors.borderSubtle }]}
+            style={[
+              styles.header,
+              {
+                borderBottomColor: colors.borderSubtle,
+                paddingHorizontal: layout.cardPadding,
+              },
+            ]}
           >
             <View style={styles.headerText}>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
@@ -101,7 +125,10 @@ export function CustomModal({
 
           <ScrollView
             style={styles.body}
-            contentContainerStyle={styles.bodyContent}
+            contentContainerStyle={[
+              styles.bodyContent,
+              { padding: layout.cardPadding },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
             {children}
@@ -109,7 +136,13 @@ export function CustomModal({
 
           {footer ? (
             <View
-              style={[styles.footer, { borderTopColor: colors.borderSubtle }]}
+              style={[
+                styles.footer,
+                {
+                  borderTopColor: colors.borderSubtle,
+                  paddingHorizontal: layout.cardPadding,
+                },
+              ]}
             >
               {footer}
             </View>
@@ -137,13 +170,13 @@ const styles = StyleSheet.create({
     left: 0,
   },
   surface: {
+    width: '100%',
+    alignSelf: 'center',
     borderWidth: 1,
-    maxHeight: '88%',
   },
   sheetSurface: {
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    paddingBottom: spacing.xl,
   },
   dialogSurface: {
     borderRadius: radius.xl,
@@ -160,13 +193,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
     borderBottomWidth: 1,
     gap: spacing.md,
   },
   headerText: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
     ...typography.h3,
@@ -186,12 +219,10 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   bodyContent: {
-    padding: spacing.xl,
     gap: spacing.md,
   },
   footer: {
     borderTopWidth: 1,
-    paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },

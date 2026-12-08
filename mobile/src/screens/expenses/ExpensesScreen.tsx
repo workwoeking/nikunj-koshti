@@ -26,9 +26,11 @@ import {
 } from '../../store/useBusinessStore';
 import type { ExpenseCategory } from '../../types/models';
 import { formatDisplayDate, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export function ExpensesScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const { expenses, addExpense } = useBusinessStore();
 
@@ -92,7 +94,16 @@ export function ExpensesScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         <BarChartCard
           title="Expense Breakdown"
           subtitle="Category-wise operating costs"
@@ -200,10 +211,10 @@ export function ExpensesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
   addBtnText: { ...typography.caption, color: '#FFFFFF', fontWeight: '700' },
-  listContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+  listContent: { paddingTop: spacing.lg, gap: spacing.md },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   title: { ...typography.subtitle },

@@ -7,9 +7,11 @@ import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import { formatDisplayDate } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export function NotificationsScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const { notifications, markNotificationRead, markAllNotificationsRead } =
     useBusinessStore();
@@ -35,7 +37,16 @@ export function NotificationsScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         {notifications.length === 0 ? (
           <EmptyState
             title="All Caught Up"
@@ -81,7 +92,7 @@ export function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+  content: { paddingTop: spacing.lg, gap: spacing.md },
   markAll: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   markText: { ...typography.caption, fontWeight: '700' },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, gap: 4 },

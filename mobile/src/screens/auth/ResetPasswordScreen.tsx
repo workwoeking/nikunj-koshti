@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Lock } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -10,12 +17,14 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useResponsiveLayout } from '../../utils/responsive';
 import type { AuthStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ResetPassword'>;
 
 export function ResetPasswordScreen({ navigation, route }: Props) {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const { resetPassword } = useAuthStore();
   const [newPassword, setNewPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -54,14 +63,32 @@ export function ResetPasswordScreen({ navigation, route }: Props) {
         subtitle={route.params.email}
         onBack={() => navigation.goBack()}
       />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View
-          style={[
-            styles.card,
-            shadows.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingHorizontal: layout.horizontalPadding,
+              paddingBottom: layout.stackBottomPadding,
+            },
           ]}
+          keyboardShouldPersistTaps="handled"
         >
+          <View
+            style={[
+              styles.card,
+              shadows.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                maxWidth: layout.authCardMaxWidth,
+                padding: layout.cardPadding,
+              },
+            ]}
+          >
           <CustomInput
             label="New Password"
             required
@@ -111,6 +138,7 @@ export function ResetPasswordScreen({ navigation, route }: Props) {
           />
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -119,13 +147,17 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  flex: {
+    flex: 1,
+  },
   content: {
-    padding: spacing.xl,
+    paddingTop: spacing.xl,
   },
   card: {
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.xl,
     gap: spacing.lg,
   },
   box: {

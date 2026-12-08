@@ -61,7 +61,12 @@ export function PrimaryButton({
       ) : (
         <View style={styles.content}>
           {leftIcon ? <View style={styles.iconWrap}>{leftIcon}</View> : null}
-          <Text style={[styles.label, { color: colors.textInverse }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+            style={[styles.label, { color: colors.textInverse }]}
+          >
             {title}
           </Text>
         </View>
@@ -95,5 +100,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.subtitle,
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

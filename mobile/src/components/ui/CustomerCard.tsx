@@ -110,6 +110,7 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   name: {
@@ -127,6 +128,7 @@ const styles = StyleSheet.create({
   rightCol: {
     alignItems: 'flex-end',
     gap: 4,
+    flexShrink: 0,
   },
   balance: {
     ...typography.subtitle,

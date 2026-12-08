@@ -12,6 +12,7 @@ import {
   formatDisplayDate,
   formatINR,
 } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export interface BillSlipPreviewProps {
   invoice: SaleInvoice;
@@ -65,6 +66,7 @@ export function BillSlipPreview({
   business,
   settings,
 }: BillSlipPreviewProps) {
+  const layout = useResponsiveLayout();
   const formattedDate = formatDisplayDate(invoice.saleDate);
   const phones = splitPhoneLines(business.mobile);
   const rawName = (business.name || 'N.K TECHNOLOGIES').trim();
@@ -151,12 +153,25 @@ export function BillSlipPreview({
 
   return (
     <View style={styles.card}>
-      <View style={styles.innerPad}>
+      <View
+        style={[
+          styles.innerPad,
+          layout.isSmallPhone && styles.innerPadCompact,
+        ]}
+      >
         {/* Header: Brand Title + Phone Box */}
         <View style={styles.headerTopRow}>
           <View style={styles.titleBlock}>
             {nkMatch ? (
-              <Text numberOfLines={1} style={styles.brandTitle}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={[
+                  styles.brandTitle,
+                  { fontSize: layout.scaleFont(16.5) },
+                ]}
+              >
                 <Text style={styles.brandBlue}>{nkMatch[1]} </Text>
                 <Text style={styles.brandRed}>
                   {nkMatch[2].toUpperCase()}
@@ -165,7 +180,13 @@ export function BillSlipPreview({
             ) : (
               <Text
                 numberOfLines={1}
-                style={[styles.brandTitle, styles.brandBlue]}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={[
+                  styles.brandTitle,
+                  styles.brandBlue,
+                  { fontSize: layout.scaleFont(16.5) },
+                ]}
               >
                 {rawName.toUpperCase()}
               </Text>
@@ -399,6 +420,11 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     gap: 6,
   },
+  innerPadCompact: {
+    paddingHorizontal: 7,
+    paddingTop: 8,
+    gap: 5,
+  },
   headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -407,6 +433,7 @@ const styles = StyleSheet.create({
   },
   titleBlock: {
     flex: 1,
+    minWidth: 0,
   },
   brandTitle: {
     fontSize: 16.5,
@@ -702,16 +729,17 @@ const styles = StyleSheet.create({
   totalWord: {
     width: '45.7%',
     textAlign: 'center',
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '900',
     color: NAVY,
   },
   totalAmount: {
     width: '54.3%',
     textAlign: 'center',
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '900',
     color: INK_BLUE,
+    paddingHorizontal: 2,
   },
   bottomBoxesRow: {
     flexDirection: 'row',

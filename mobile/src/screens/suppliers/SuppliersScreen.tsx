@@ -23,9 +23,11 @@ import { radius, shadows, spacing, typography } from '../../theme/tokens';
 import { useBusinessStore } from '../../store/useBusinessStore';
 import type { Supplier } from '../../types/models';
 import { formatDisplayDate, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export function SuppliersScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const { suppliers, purchases, payments, addSupplier, recordPayment } =
     useBusinessStore();
@@ -121,7 +123,13 @@ export function SuppliersScreen() {
         }
       />
 
-      <View style={styles.controls}>
+      <View
+        style={[
+          styles.controls,
+          layout.containerStyle,
+          { paddingHorizontal: layout.horizontalPadding },
+        ]}
+      >
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -129,7 +137,16 @@ export function SuppliersScreen() {
         />
       </View>
 
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.listContent,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         {filtered.length === 0 ? (
           <EmptyState
             title="No Suppliers Added"
@@ -235,7 +252,7 @@ export function SuppliersScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,8 +262,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   addBtnText: { ...typography.caption, color: '#FFFFFF', fontWeight: '700' },
-  controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  listContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+  controls: { paddingTop: spacing.md },
+  listContent: { paddingTop: spacing.lg, gap: spacing.md },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   title: { ...typography.subtitle },

@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Boxes,
   Home,
@@ -18,6 +17,7 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeProvider';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 const PILL_PADDING = 6;
 
@@ -47,7 +47,7 @@ export function BottomNavigation({
   navigation,
 }: BottomTabBarProps) {
   const { colors, isDark } = useAppTheme();
-  const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const [barWidth, setBarWidth] = useState(0);
 
   const tabCount = state.routes.length;
@@ -215,13 +215,15 @@ export function BottomNavigation({
   const sheenColor = isDark
     ? 'rgba(255, 255, 255, 0.07)'
     : 'rgba(255, 255, 255, 0.85)';
+  const useWideCapsule = layout.isTablet || layout.isLandscape;
 
   return (
     <View
       pointerEvents="box-none"
       style={[
         styles.outerWrap,
-        { bottom: Math.max(insets.bottom, 12) },
+        layout.isSmallPhone ? styles.outerWrapCompact : styles.outerWrapStandard,
+        { bottom: layout.tabBarBottomOffset },
       ]}
     >
       <View
@@ -229,7 +231,9 @@ export function BottomNavigation({
         {...panResponder.panHandlers}
         style={[
           styles.capsule,
+          useWideCapsule && styles.capsuleWide,
           {
+            height: layout.tabBarHeight,
             backgroundColor: glassBg,
             borderColor: glassBorder,
             shadowColor: colors.primary,
@@ -318,8 +322,11 @@ export function BottomNavigation({
                 {renderTabIcon(route.name, iconColor, isFocused)}
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                   style={[
                     styles.tabLabel,
+                    layout.isSmallPhone && styles.tabLabelCompact,
                     isFocused ? styles.tabLabelActive : styles.tabLabelIdle,
                     { color: iconColor },
                   ]}
@@ -338,14 +345,21 @@ export function BottomNavigation({
 const styles = StyleSheet.create({
   outerWrap: {
     position: 'absolute',
+    zIndex: 50,
+    alignItems: 'center',
+  },
+  outerWrapStandard: {
     left: 14,
     right: 14,
-    zIndex: 50,
+  },
+  outerWrapCompact: {
+    left: 10,
+    right: 10,
   },
   capsule: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    height: 66,
     paddingHorizontal: PILL_PADDING,
     borderRadius: 34,
     borderWidth: 1.2,
@@ -354,6 +368,9 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 14,
     overflow: 'hidden',
+  },
+  capsuleWide: {
+    maxWidth: 520,
   },
   topSheen: {
     position: 'absolute',
@@ -387,6 +404,9 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 10.5,
+  },
+  tabLabelCompact: {
+    fontSize: 9.5,
   },
   tabLabelActive: {
     fontWeight: '700',

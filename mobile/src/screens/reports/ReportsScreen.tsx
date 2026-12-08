@@ -24,6 +24,7 @@ import {
   type DateRange,
 } from '../../utils/dateFilters';
 import { formatDisplayDate, formatINR } from '../../utils/formatters';
+import { useResponsiveLayout } from '../../utils/responsive';
 import {
   buildCsvReport,
   buildExcelBase64Report,
@@ -34,6 +35,7 @@ type ModeFilter = 'all' | 'cash' | 'upi' | 'pending';
 
 export function ReportsScreen() {
   const { colors } = useAppTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation();
   const { sales } = useBusinessStore();
 
@@ -138,7 +140,16 @@ export function ReportsScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          layout.containerStyle,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stackBottomPadding,
+          },
+        ]}
+      >
         {/* Date Picker Strip */}
         <DateRangePicker
           value={dateRange}
@@ -152,22 +163,48 @@ export function ReportsScreen() {
             <Text style={styles.heroLabel}>Total Sales</Text>
             <Text style={styles.heroCount}>{dateSales.length} Bill(s)</Text>
           </View>
-          <Text style={styles.heroTotal}>{formatINR(totals.totalSales)}</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={[styles.heroTotal, { fontSize: layout.scaleFont(32) }]}
+          >
+            {formatINR(totals.totalSales)}
+          </Text>
 
           <View style={styles.breakdownRow}>
             <View style={styles.breakCol}>
               <Text style={styles.breakLabel}>Cash</Text>
-              <Text style={styles.breakVal}>{formatINR(totals.cashTotal)}</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={styles.breakVal}
+              >
+                {formatINR(totals.cashTotal)}
+              </Text>
             </View>
             <View style={styles.breakSep} />
             <View style={styles.breakCol}>
               <Text style={styles.breakLabel}>UPI</Text>
-              <Text style={styles.breakVal}>{formatINR(totals.upiTotal)}</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={styles.breakVal}
+              >
+                {formatINR(totals.upiTotal)}
+              </Text>
             </View>
             <View style={styles.breakSep} />
             <View style={styles.breakCol}>
               <Text style={styles.breakLabel}>Pending</Text>
-              <Text style={styles.breakVal}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={styles.breakVal}
+              >
                 {formatINR(totals.pendingTotal)}
               </Text>
             </View>
@@ -305,7 +342,7 @@ export function ReportsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   exportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -319,9 +356,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   content: {
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.md,
-    paddingBottom: spacing.xxxl,
   },
   heroCard: {
     backgroundColor: '#155EEF',

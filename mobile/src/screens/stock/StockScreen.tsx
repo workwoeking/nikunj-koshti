@@ -212,6 +212,7 @@ export function MenuScreen() {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.chipText,
                     {
@@ -320,6 +321,7 @@ export function MenuScreen() {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.chipText,
                     {
@@ -377,12 +379,14 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    paddingVertical: spacing.xs + 3,
     borderRadius: radius.pill,
     borderWidth: 1,
+    flexShrink: 0,
   },
   chipText: {
     ...typography.micro,
+    flexShrink: 0,
   },
   listContent: {
     paddingTop: spacing.lg,

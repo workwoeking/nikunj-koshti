@@ -177,7 +177,7 @@ export function ExpensesScreen() {
                 },
               ]}
             >
-              <Text style={[styles.chipText, { color: category === c.key ? colors.textInverse : colors.textPrimary }]}>
+              <Text numberOfLines={1} style={[styles.chipText, { color: category === c.key ? colors.textInverse : colors.textPrimary }]}>
                 {c.label}
               </Text>
             </TouchableOpacity>
@@ -185,20 +185,37 @@ export function ExpensesScreen() {
         </View>
         <CustomInput label="Amount (₹)" required value={amount} onChangeText={setAmount} keyboardType="numeric" />
         <View style={styles.chipWrap}>
-          {(['cash', 'upi', 'bank_transfer'] as const).map(m => (
+          {(
+            [
+              { key: 'cash', label: 'Cash' },
+              { key: 'upi', label: 'UPI' },
+              { key: 'bank_transfer', label: 'Bank Transfer' },
+            ] as const
+          ).map(m => (
             <TouchableOpacity
-              key={m}
-              onPress={() => setPaymentMode(m)}
+              key={m.key}
+              onPress={() => setPaymentMode(m.key)}
               style={[
                 styles.chip,
                 {
-                  backgroundColor: paymentMode === m ? colors.primary : colors.background,
-                  borderColor: paymentMode === m ? colors.primary : colors.border,
+                  backgroundColor: paymentMode === m.key ? colors.primary : colors.background,
+                  borderColor: paymentMode === m.key ? colors.primary : colors.border,
                 },
               ]}
             >
-              <Text style={[styles.chipText, { color: paymentMode === m ? colors.textInverse : colors.textPrimary }]}>
-                {m.toUpperCase()}
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.chipText,
+                  {
+                    color:
+                      paymentMode === m.key
+                        ? colors.textInverse
+                        : colors.textPrimary,
+                  },
+                ]}
+              >
+                {m.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -223,6 +240,6 @@ const styles = StyleSheet.create({
   amount: { ...typography.h3, fontWeight: '700' },
   label: { ...typography.caption, fontWeight: '700' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.pill, borderWidth: 1 },
-  chipText: { ...typography.micro },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 3, borderRadius: radius.pill, borderWidth: 1, flexShrink: 0 },
+  chipText: { ...typography.micro, flexShrink: 0 },
 });

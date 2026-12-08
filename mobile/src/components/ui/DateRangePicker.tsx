@@ -133,6 +133,7 @@ export function DateRangePicker({
                 />
               ) : null}
               <Text
+                numberOfLines={1}
                 style={[
                   styles.chipText,
                   {
@@ -269,10 +270,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     borderWidth: 1,
+    flexShrink: 0,
   },
   chipText: {
     ...typography.caption,
     fontWeight: '600',
+    flexShrink: 0,
   },
   modeSwitch: {
     flexDirection: 'row',

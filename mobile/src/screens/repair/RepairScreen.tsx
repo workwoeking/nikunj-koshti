@@ -295,6 +295,7 @@ export function RepairScreen() {
             ]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 styles.chipText,
                 {
@@ -321,6 +322,7 @@ export function RepairScreen() {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.chipText,
                     { color: active ? colors.textInverse : colors.textSecondary },
@@ -461,7 +463,7 @@ export function RepairScreen() {
                     },
                   ]}
                 >
-                  <Text style={[styles.chipText, { color: colors.primary }]}>
+                  <Text numberOfLines={1} style={[styles.chipText, { color: colors.primary }]}>
                     {c.name}
                   </Text>
                 </TouchableOpacity>
@@ -842,11 +844,12 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    paddingVertical: spacing.xs + 3,
     borderRadius: radius.pill,
     borderWidth: 1,
+    flexShrink: 0,
   },
-  chipText: { ...typography.micro },
+  chipText: { ...typography.micro, flexShrink: 0 },
   listContent: {
     paddingTop: spacing.lg,
     gap: spacing.md,

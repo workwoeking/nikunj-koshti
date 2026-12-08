@@ -432,6 +432,7 @@ export function BillingScreen() {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.chipText,
                     { color: active ? colors.textInverse : colors.textSecondary },
@@ -530,6 +531,7 @@ export function BillingScreen() {
                   ]}
                 >
                   <Text
+                    numberOfLines={1}
                     style={[
                       styles.chipText,
                       {
@@ -1040,12 +1042,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    paddingVertical: spacing.xs + 3,
     borderRadius: radius.pill,
     borderWidth: 1,
+    flexShrink: 0,
   },
   chipText: {
     ...typography.micro,
+    flexShrink: 0,
   },
   listContent: {
     paddingTop: spacing.lg,

@@ -160,47 +160,101 @@ export function PurchasesScreen() {
         title="New Stock Purchase"
         footer={<PrimaryButton title="Finalize Purchase & Add Stock" onPress={handleSave} />}
       >
-        <Text style={[styles.label, { color: colors.textPrimary }]}>Select Supplier</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {suppliers.map(s => (
-            <TouchableOpacity
-              key={s.id}
-              onPress={() => setSupplierId(s.id)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: supplierId === s.id ? colors.primary : colors.background,
-                  borderColor: supplierId === s.id ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.chipText, { color: supplierId === s.id ? colors.textInverse : colors.textPrimary }]}>{s.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <Text style={[styles.label, { color: colors.textPrimary }]}>
+          Select Supplier
+        </Text>
+        {suppliers.length === 0 ? (
+          <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
+            No suppliers added yet — add a vendor in Suppliers first.
+          </Text>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+          >
+            {suppliers.map(s => (
+              <TouchableOpacity
+                key={s.id}
+                onPress={() => setSupplierId(s.id)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor:
+                      supplierId === s.id ? colors.primary : colors.background,
+                    borderColor:
+                      supplierId === s.id ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.chipText,
+                    {
+                      color:
+                        supplierId === s.id
+                          ? colors.textInverse
+                          : colors.textPrimary,
+                    },
+                  ]}
+                >
+                  {s.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
-        <Text style={[styles.label, { color: colors.textPrimary }]}>Select Product</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {products.map(p => (
-            <TouchableOpacity
-              key={p.id}
-              onPress={() => {
-                setProductId(p.id);
-                setUnitPrice(String(p.purchasePrice));
-                setGstRate(String(p.gstRate));
-              }}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: productId === p.id ? colors.primary : colors.background,
-                  borderColor: productId === p.id ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.chipText, { color: productId === p.id ? colors.textInverse : colors.textPrimary }]}>{p.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <Text style={[styles.label, { color: colors.textPrimary }]}>
+          Select Product
+        </Text>
+        {products.length === 0 ? (
+          <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
+            No items in Menu yet — create items in Menu first.
+          </Text>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+          >
+            {products.map(p => (
+              <TouchableOpacity
+                key={p.id}
+                onPress={() => {
+                  setProductId(p.id);
+                  setUnitPrice(String(p.purchasePrice));
+                  setGstRate(String(p.gstRate));
+                }}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor:
+                      productId === p.id ? colors.primary : colors.background,
+                    borderColor:
+                      productId === p.id ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.chipText,
+                    {
+                      color:
+                        productId === p.id
+                          ? colors.textInverse
+                          : colors.textPrimary,
+                    },
+                  ]}
+                >
+                  {p.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
         <CustomInput label="Supplier Invoice Number" value={invoiceNo} onChangeText={setInvoiceNo} placeholder="SUP-INV-204" />
         <View style={styles.row}>
@@ -244,8 +298,9 @@ const styles = StyleSheet.create({
   meta: { ...typography.caption },
   amount: { ...typography.h3, fontWeight: '700' },
   label: { ...typography.caption, fontWeight: '700' },
+  emptyHint: { ...typography.caption, fontStyle: 'italic' },
   chipRow: { flexDirection: 'row', gap: spacing.sm },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.pill, borderWidth: 1 },
-  chipText: { ...typography.micro },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 3, borderRadius: radius.pill, borderWidth: 1, flexShrink: 0 },
+  chipText: { ...typography.micro, flexShrink: 0 },
   row: { flexDirection: 'row', gap: spacing.md },
 });

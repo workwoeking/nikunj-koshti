@@ -38,10 +38,26 @@ export function CustomModal({
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
 
+    const modalBottomPad =
+      variant === 'sheet'
+        ? Math.max(insets.bottom + spacing.md, spacing.xl)
+        : 0;
+    const modalSafeMaxHeight = Math.min(
+      layout.modalMaxHeight,
+      Math.max(
+        320,
+        layout.height -
+          insets.top -
+          Math.max(insets.bottom, spacing.md) -
+          spacing.lg,
+      ),
+    );
+
   return (
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType={variant === 'sheet' ? 'slide' : 'fade'}
       onRequestClose={onClose}
     >
@@ -71,15 +87,12 @@ export function CustomModal({
             styles.surface,
             shadows.elevated,
             variant === 'sheet'
-              ? [
-                  styles.sheetSurface,
-                  { paddingBottom: Math.max(insets.bottom, spacing.md) },
-                ]
+              ? [styles.sheetSurface, { paddingBottom: modalBottomPad }]
               : styles.dialogSurface,
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
-              maxHeight: layout.modalMaxHeight,
+              maxHeight: modalSafeMaxHeight,
               maxWidth: layout.modalMaxWidth,
             },
           ]}

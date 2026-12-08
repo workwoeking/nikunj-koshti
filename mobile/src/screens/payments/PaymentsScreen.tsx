@@ -493,32 +493,39 @@ export function PaymentsScreen() {
           Payment Mode
         </Text>
         <View style={styles.chipRow}>
-          {(['cash', 'upi', 'bank_transfer'] as PaymentMode[]).map(m => (
+          {(
+            [
+              { key: 'cash', label: 'Cash' },
+              { key: 'upi', label: 'UPI' },
+              { key: 'bank_transfer', label: 'Bank Transfer' },
+            ] as const
+          ).map(m => (
             <TouchableOpacity
-              key={m}
-              onPress={() => setCollectMode(m)}
+              key={m.key}
+              onPress={() => setCollectMode(m.key)}
               style={[
                 styles.chip,
                 {
                   backgroundColor:
-                    collectMode === m ? colors.primary : colors.background,
+                    collectMode === m.key ? colors.primary : colors.background,
                   borderColor:
-                    collectMode === m ? colors.primary : colors.border,
+                    collectMode === m.key ? colors.primary : colors.border,
                 },
               ]}
             >
               <Text
+                numberOfLines={1}
                 style={[
                   styles.chipText,
                   {
                     color:
-                      collectMode === m
+                      collectMode === m.key
                         ? colors.textInverse
                         : colors.textPrimary,
                   },
                 ]}
               >
-                {m.toUpperCase()}
+                {m.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -621,28 +628,36 @@ export function PaymentsScreen() {
         />
 
         <View style={styles.chipRow}>
-          {(['cash', 'upi', 'bank_transfer'] as PaymentMode[]).map(m => (
+          {(
+            [
+              { key: 'cash', label: 'Cash' },
+              { key: 'upi', label: 'UPI' },
+              { key: 'bank_transfer', label: 'Bank Transfer' },
+            ] as const
+          ).map(m => (
             <TouchableOpacity
-              key={m}
-              onPress={() => setMode(m)}
+              key={m.key}
+              onPress={() => setMode(m.key)}
               style={[
                 styles.chip,
                 {
                   backgroundColor:
-                    mode === m ? colors.primary : colors.background,
-                  borderColor: mode === m ? colors.primary : colors.border,
+                    mode === m.key ? colors.primary : colors.background,
+                  borderColor: mode === m.key ? colors.primary : colors.border,
                 },
               ]}
             >
               <Text
+                numberOfLines={1}
                 style={[
                   styles.chipText,
                   {
-                    color: mode === m ? colors.textInverse : colors.textPrimary,
+                    color:
+                      mode === m.key ? colors.textInverse : colors.textPrimary,
                   },
                 ]}
               >
-                {m.toUpperCase()}
+                {m.label}
               </Text>
             </TouchableOpacity>
           ))}
